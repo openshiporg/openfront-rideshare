@@ -5,6 +5,7 @@ import { executePaymentAdapter } from '../utils/paymentProviderAdapter'
 import { settleRefund } from './finance'
 import { findRefundByKey, retrieveRefund, stripeSecretKey } from '../../integrations/payment/stripe'
 import { LATE_SCHEDULED_GRACE_MS } from '../domain/dispatchSchedule'
+import { releaseElapsedOffers } from './offerMaintenance'
 
 // Housekeeping for states that only move when time passes. The app has no timer, worker or queue: request expiry and
 // location purge advance on the reads that already act as the dispatch clock (rider status poll, driver workspace),
@@ -14,6 +15,17 @@ import { LATE_SCHEDULED_GRACE_MS } from '../domain/dispatchSchedule'
 const ON_DEMAND_WAIT_MS = 2 * 60 * 60_000      // matches the auto-dispatch horizon: after this nobody is looking for a driver
 const SCHEDULED_GRACE_MS = LATE_SCHEDULED_GRACE_MS // a booked pickup time that passed an hour ago without a driver
 const STALE_REFUND_MS = 5 * 60_000
+
+/** An offer whose time ran out stops holding its driver, vehicle and request, in every fleet. Without this a driver
+ * nobody is polling for stays `offered` and gets no more rides, and the request under it can never expire. Returns the count. */
+export async function releaseAllElapsedOffers(prisma: PrismaClient, now = new Date()) {
+  const rows = await prisma.matchOffer.findMany({ where: { status: 'offered', expiresAt: { lte: now }, reservationReleasedAt: null, request: { is: { fleetId: { not: null } } } }, distinct: ['requestId'], take: 50, select: { request: { select: { fleetId: true } } } })
+  let released = 0
+  for (const fleetId of [...new Set(rows.map(row => row.request?.fleetId).filter((id): id is string => Boolean(id)))]) {
+    try { released += (await releaseElapsedOffers(prisma, { fleetId })).releasedCount } catch { /* another process is releasing the same offers: the next run sees the result */ }
+  }
+  return released
+}
 
 /** Requests nobody served become `expired`. Never while an offer is live or a trip exists. Returns the count. */
 export async function expireStaleRideRequests(prisma: PrismaClient, now = new Date()) {
@@ -82,13 +94,13 @@ export async function purgeExpiredLocations(prisma: PrismaClient, now = new Date
 
 let last = 0
 let running = false
-/** Fire-and-forget from read paths: expires unserved requests and purges old locations. Never throws and never delays the read. */
+/** Fire-and-forget from read paths: releases run-out offers, expires unserved requests and purges old locations. Never throws and never delays the read. */
 export function runMaintenance(prisma: PrismaClient, { everyMs = 60_000 } = {}) {
   const now = Date.now()
   if (running || now - last < everyMs) return
   last = now; running = true
   void (async () => {
-    for (const step of [expireStaleRideRequests, purgeExpiredLocations]) {
+    for (const step of [releaseAllElapsedOffers, expireStaleRideRequests, purgeExpiredLocations]) {
       try { await step(prisma) } catch (error) { console.error('Maintenance step failed:', step.name, error instanceof Error ? error.message : 'unknown') }
     }
   })().finally(() => { running = false })
@@ -98,5 +110,6 @@ export function runMaintenance(prisma: PrismaClient, { everyMs = 60_000 } = {}) 
 export async function refreshRideshareClocks(_root: unknown, _args: unknown, context: any) {
   if (!(await hasAnyFleetScope(context, context.session, 'operations')) && !(await hasAnyFleetScope(context, context.session, 'finance'))) throw new GraphQLError('Not found or outside your access.')
   const prisma = context.prisma as PrismaClient
+  await releaseAllElapsedOffers(prisma)
   return { expiredRequests: await expireStaleRideRequests(prisma), settledRefunds: await reconcileStaleRefunds(prisma), purgedLocations: await purgeExpiredLocations(prisma) }
 }

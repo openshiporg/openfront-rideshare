@@ -37,7 +37,8 @@ async function advance(prisma: PrismaClient, requestId: string) {
   const header = await prisma.rideRequest.findUnique({ where: { id: requestId }, select: { id: true, fleetId: true, status: true, requestedFor: true, fleet: { select: { operationsMode: true, status: true } } } })
   if (!header?.fleetId || header.fleet?.operationsMode !== 'auto' || header.fleet.status !== 'active') return { offered: false, reason: 'manual' as const }
   if (!['requested', 'matching'].includes(header.status || '') || header.requestedFor) return { offered: false, reason: 'not_waiting' as const }
-  await releaseElapsedOffers(prisma, { fleetId: header.fleetId, requestId })
+  // Every run-out offer in the fleet, not only this ride's: a driver still held by another ride's lapsed offer would be skipped below.
+  await releaseElapsedOffers(prisma, { fleetId: header.fleetId })
   const now = new Date()
   const live = await prisma.matchOffer.findFirst({ where: { requestId, OR: [{ status: 'accepted' }, { status: 'offered', expiresAt: { gt: now }, reservationReleasedAt: null }] }, select: { id: true } })
   if (live) return { offered: false, reason: 'live_offer' as const }

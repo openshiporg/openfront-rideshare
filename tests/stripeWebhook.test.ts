@@ -57,6 +57,25 @@ test('request expiry touches requests with no live offer, past the waiting windo
   assert.equal(seen.data.status, 'expired')
 })
 
+test('run-out offers are released in every fleet that has one, once per fleet, and a failing fleet does not stop the rest', async () => {
+  const { releaseAllElapsedOffers } = await import('../features/keystone/mutations/maintenance')
+  const at = new Date('2026-11-28T12:00:00Z')
+  let where: any
+  const fleets: string[] = []
+  const prisma: any = {
+    matchOffer: { findMany: async (q: any) => { where = q.where; return [{ request: { fleetId: 'a' } }, { request: { fleetId: 'a' } }, { request: { fleetId: 'b' } }] } },
+    $transaction: async (run: any) => run({
+      matchOffer: { findMany: async (q: any) => { const id = q.where.request.is.fleetId; fleets.push(id); if (id === 'a') throw new Error('serialization'); return [{ id: 'o1', driverId: null, requestId: 'r1', vehicleId: 'v1' }] }, updateMany: async () => ({ count: 1 }) },
+      $queryRaw: async () => [],
+    }),
+  }
+  assert.equal(await releaseAllElapsedOffers(prisma, at), 1)
+  assert.deepEqual(fleets, ['a', 'b'])
+  assert.equal(where.status, 'offered')
+  assert.equal(+where.expiresAt.lte, +at)
+  assert.equal(where.reservationReleasedAt, null)
+})
+
 test('no timer, worker or retry queue: the notification retry module is gone and maintenance has no notification step', async () => {
   const { existsSync, readFileSync } = await import('node:fs')
   assert.equal(existsSync(new URL('../features/keystone/lib/notification-retry.ts', import.meta.url)), false)
