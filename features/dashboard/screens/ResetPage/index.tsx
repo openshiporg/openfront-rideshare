@@ -1,6 +1,7 @@
 // Server Component
 import { Logo } from "../../components/Logo";
 import { ResetForm } from "./ResetForm";
+import { getFleetBrand } from "../../lib/fleetBrand";
 import Link from "next/link";
 import { passwordResetEmailAvailable, RESET_EMAIL_UNAVAILABLE } from "../../lib/authFlow";
 
@@ -15,13 +16,14 @@ export async function ResetPage({ searchParams }: ResetPageProps) {
       ? resolvedSearchParams.token
       : null;
   const mode = token ? "reset" : "request";
+  const brand = await getFleetBrand();
   const emailUnavailable = mode === "request" && !passwordResetEmailAvailable();
 
   return (
     <main className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
       <div className="w-full max-w-sm">
         <div className="flex items-center space-x-1.5">
-          <Logo aria-hidden="true" />
+          <Logo brand={brand} />
         </div>
         <h1 className="mt-6 text-lg font-semibold text-foreground dark:text-foreground">
           {mode === "reset" ? "Reset your password" : "Reset password"}

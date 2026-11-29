@@ -69,8 +69,8 @@ export function PlanRide({ field, pickup, pickupIsGps, dropoff, near, when, onNo
     </header>
     <div className="px-4 pt-2"><WhenSwitch when={when} onNow={onNow} onSchedule={onWhen} /></div>
     <div className="mt-3 px-4">
-      <div className="relative overflow-hidden rounded-[20px] bg-white shadow-[0_10px_24px_-18px_rgba(16,35,31,0.35)] ring-1 ring-rule">
-        <span aria-hidden="true" className="absolute left-[20.5px] top-[36px] h-[40px] w-px bg-[#b9b3a4]" />
+      <div className="relative overflow-hidden rounded-[20px] bg-surface shadow-[0_10px_24px_-18px_rgba(16,35,31,0.35)] ring-1 ring-rule">
+        <span aria-hidden="true" className="absolute left-[20.5px] top-[36px] h-[40px] w-px bg-mute" />
         {(['pickup', 'dropoff'] as const).map(which => <label key={which} className={cx('relative flex h-14 items-center gap-3.5 pl-4 pr-2 transition-colors', which === 'dropoff' && 'border-t border-rule', field === which && 'bg-tide-soft/50')}>
           {which === 'pickup' ? <PickupMark className="relative z-10" /> : <DropoffMark className="relative z-10" />}
           <span className="sr-only">{which === 'pickup' ? 'Pickup' : 'Destination'}</span>

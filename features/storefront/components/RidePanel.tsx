@@ -149,8 +149,8 @@ export function RidePanel({ requestId, receipt, identity, fleetName, onInfo, onD
     </div>
     {(stage === 'finding' || stage === 'reassigning') && <div className="progress mt-4" role="progressbar" aria-label="Finding a driver"><span /></div>}
 
-    {view.trip && (driver || vehicle) && !['completed', 'cancelled'].includes(stage) && <div className="mt-4 flex items-center gap-3 rounded-[20px] bg-white p-3.5 shadow-[0_10px_24px_-18px_rgba(16,35,31,0.35)] ring-1 ring-rule">
-      {driver?.photoUrl ? <img src={driver.photoUrl} alt="" className="size-14 shrink-0 rounded-full object-cover ring-2 ring-white" /> : <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-tide-soft text-tide text-[18px] font-semibold">{driver ? initials(driver.publicName) : <Icon.person className="size-6" />}</span>}
+    {view.trip && (driver || vehicle) && !['completed', 'cancelled'].includes(stage) && <div className="mt-4 flex items-center gap-3 rounded-[20px] bg-surface p-3.5 shadow-[0_10px_24px_-18px_rgba(16,35,31,0.35)] ring-1 ring-rule">
+      {driver?.photoUrl ? <img src={driver.photoUrl} alt="" className="size-14 shrink-0 rounded-full object-cover ring-2 ring-surface" /> : <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-tide-soft text-tide text-[18px] font-semibold">{driver ? initials(driver.publicName) : <Icon.person className="size-6" />}</span>}
       <div className="min-w-0 flex-1">
         <p className="truncate text-[17px] font-semibold">{driver?.publicName || 'Your driver'}{driver?.rating != null && <span className="ml-2 inline-flex items-center gap-0.5 text-[14px] font-medium"><Icon.star className="size-3.5" />{driver.rating.toFixed(2)}</span>}</p>
         <p className="truncate text-[14px] text-ink-2">{vehicleName(vehicle) || serviceName}</p>
@@ -158,7 +158,7 @@ export function RidePanel({ requestId, receipt, identity, fleetName, onInfo, onD
       {vehicle?.plateMasked && <span className="shrink-0 rounded-[10px] bg-paper px-2.5 py-1.5 text-[15px] font-semibold tabular-nums tracking-wide ring-1 ring-inset ring-rule">{vehicle.plateMasked}</span>}
     </div>}
 
-    <div className="mt-3 rounded-[20px] bg-white ring-1 ring-rule">
+    <div className="mt-3 rounded-[20px] bg-surface ring-1 ring-rule">
       <div className="flex gap-3 px-4 py-3.5">
         <RouteMarks className="py-[5px]" />
         <div className="min-w-0 flex-1 space-y-3 text-[15px] font-medium leading-5">
@@ -172,12 +172,12 @@ export function RidePanel({ requestId, receipt, identity, fleetName, onInfo, onD
       </div>
     </div>
 
-    {card?.enabled && card.status === 'refunded' && <div className="mt-3 flex items-center gap-2 rounded-[18px] bg-white px-4 py-3 text-[15px] ring-1 ring-rule"><Icon.check className="size-5 text-tide" />Refunded{card.amountMinor != null && card.currencyCode ? ` · ${formatMoney(card.amountMinor, card.currencyCode)}` : ''}</div>}
-    {card?.enabled && card.status === 'partially_refunded' && <div className="mt-3 flex items-center gap-2 rounded-[18px] bg-white px-4 py-3 text-[15px] ring-1 ring-rule"><Icon.check className="size-5 text-tide" />Partly refunded</div>}
-    {card?.enabled && card.status === 'captured' && <div className="mt-3 flex items-center gap-2 rounded-[18px] bg-white px-4 py-3 text-[15px] ring-1 ring-rule"><Icon.check className="size-5 text-tide" />{card.savedCard ? `Paid · ${cardName(card.savedCard)}` : 'Paid by card'}</div>}
-    {card?.enabled && card.status !== 'captured' && card.failure && <p role="alert" className="mt-3 rounded-[18px] bg-[#fbeceb] px-4 py-3 text-[14px] text-alert">Your card was declined.{declineReason(card.failure) ? ` ${declineReason(card.failure)}` : ''} Pay below, or add another card.</p>}
-    {card?.enabled && !isFarePaid(card.status) && card.savedCard && !card.failure && !['cancelled'].includes(stage) && <div className="mt-3 flex items-center gap-2 rounded-[18px] bg-white px-4 py-3 text-[15px] ring-1 ring-rule"><Icon.card className="size-5 shrink-0" /><span className="truncate">{stage === 'completed' ? `Charging ${cardName(card.savedCard)}…` : `${cardName(card.savedCard)} is charged after the ride`}</span></div>}
-    {card?.enabled && card.payable && card.status !== 'captured' && <div className="mt-3 flex items-center justify-between gap-3 rounded-[18px] bg-white py-2.5 pl-4 pr-2.5 ring-1 ring-rule">
+    {card?.enabled && card.status === 'refunded' && <div className="mt-3 flex items-center gap-2 rounded-[18px] bg-surface px-4 py-3 text-[15px] ring-1 ring-rule"><Icon.check className="size-5 text-tide" />Refunded{card.amountMinor != null && card.currencyCode ? ` · ${formatMoney(card.amountMinor, card.currencyCode)}` : ''}</div>}
+    {card?.enabled && card.status === 'partially_refunded' && <div className="mt-3 flex items-center gap-2 rounded-[18px] bg-surface px-4 py-3 text-[15px] ring-1 ring-rule"><Icon.check className="size-5 text-tide" />Partly refunded</div>}
+    {card?.enabled && card.status === 'captured' && <div className="mt-3 flex items-center gap-2 rounded-[18px] bg-surface px-4 py-3 text-[15px] ring-1 ring-rule"><Icon.check className="size-5 text-tide" />{card.savedCard ? `Paid · ${cardName(card.savedCard)}` : 'Paid by card'}</div>}
+    {card?.enabled && card.status !== 'captured' && card.failure && <p role="alert" className="mt-3 rounded-[18px] bg-alert-soft px-4 py-3 text-[14px] text-alert">Your card was declined.{declineReason(card.failure) ? ` ${declineReason(card.failure)}` : ''} Pay below, or add another card.</p>}
+    {card?.enabled && !isFarePaid(card.status) && card.savedCard && !card.failure && !['cancelled'].includes(stage) && <div className="mt-3 flex items-center gap-2 rounded-[18px] bg-surface px-4 py-3 text-[15px] ring-1 ring-rule"><Icon.card className="size-5 shrink-0" /><span className="truncate">{stage === 'completed' ? `Charging ${cardName(card.savedCard)}…` : `${cardName(card.savedCard)} is charged after the ride`}</span></div>}
+    {card?.enabled && card.payable && card.status !== 'captured' && <div className="mt-3 flex items-center justify-between gap-3 rounded-[18px] bg-surface py-2.5 pl-4 pr-2.5 ring-1 ring-rule">
       <span className="flex items-center gap-2 text-[15px]"><Icon.card className="size-5" />Pay by card</span>
       <PayButton tripId={tripId!} onError={setNotice} />
     </div>}
@@ -214,7 +214,7 @@ function declineReason(message: string | null) {
 
 const firstName = (name: string) => name.split(/\s+/)[0] || name
 function ButtonLinkPrimary({ href, children }: { href: string; children: React.ReactNode }) {
-  return <Link href={href} className="press inline-flex h-12 items-center justify-center rounded-full bg-tide px-5 text-[16px] font-semibold text-white">{children}</Link>
+  return <Link href={href} className="press inline-flex h-12 items-center justify-center rounded-full bg-tide px-5 text-[16px] font-semibold text-on-tide">{children}</Link>
 }
 
 function ShareButton({ requestId, code }: { requestId: string; code: string | null }) {
@@ -257,7 +257,7 @@ function MessageButton({ tripId }: { tripId: string }) {
     <Button tone="secondary" onClick={() => { setOpen(true); setState('idle') }}><Icon.message className="size-[18px]" />Message</Button>
     {open && <Overlay label="Message your driver" onClose={() => setOpen(false)}>
       <h3 className="display text-[22px] font-bold leading-7 tracking-[-0.02em]">Message your driver</h3>
-      <textarea value={text} onChange={event => setText(event.target.value)} rows={3} maxLength={2000} placeholder="I’m by the main entrance" className="mt-3 w-full rounded-[16px] bg-white ring-1 ring-inset ring-rule px-4 py-3 text-[16px] outline-none focus-visible:ring-2 focus-visible:ring-tide" />
+      <textarea value={text} onChange={event => setText(event.target.value)} rows={3} maxLength={2000} placeholder="I’m by the main entrance" className="mt-3 w-full rounded-[16px] bg-surface ring-1 ring-inset ring-rule px-4 py-3 text-[16px] outline-none focus-visible:ring-2 focus-visible:ring-tide" />
       {state === 'sent' && <p role="status" className="mt-2 text-[14px]">Sent.</p>}
       {state === 'failed' && <p role="alert" className="mt-2 text-[14px] text-alert">Not sent. Try again.</p>}
       <div className="mt-3 grid grid-cols-2 gap-2"><Button tone="secondary" onClick={() => setOpen(false)}>Close</Button><Button disabled={state === 'sending' || !text.trim()} onClick={() => void send()}>{state === 'sending' ? 'Sending…' : 'Send'}</Button></div>
@@ -278,7 +278,7 @@ function RateRide({ tripId, signedIn, driverName }: { tripId: string; signedIn: 
     <p className="text-[16px] font-semibold">{state === 'sent' ? 'Thanks for rating' : `How was your ride${driverName ? ` with ${driverName}` : ''}?`}</p>
     <div role="radiogroup" aria-label="Rating" className="mt-2 flex justify-center gap-1">
       {[1, 2, 3, 4, 5].map(value => <button key={value} type="button" role="radio" aria-checked={rating === value} aria-label={`${value} star${value === 1 ? '' : 's'}`} disabled={state === 'sending' || state === 'sent'} onClick={() => void send(value)}
-        className="press grid size-11 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-tide"><Icon.star className={cx('size-8', value <= rating ? 'text-signal' : 'text-[#cfcabd]')} /></button>)}
+        className="press grid size-11 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-tide"><Icon.star className={cx('size-8', value <= rating ? 'text-signal' : 'text-rule-strong')} /></button>)}
     </div>
     {state === 'failed' && <p role="alert" className="text-[14px] text-alert">Rating not sent. Each ride can be rated once.</p>}
   </div>
@@ -362,7 +362,7 @@ function Overlay({ label, onClose, children }: { label: string; onClose: () => v
     box.current?.querySelector<HTMLElement>('textarea, button')?.focus({ preventScroll: true })
     return () => window.removeEventListener('keydown', key)
   }, [])
-  return <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 fade-in lg:items-center" onPointerDown={event => { if (event.target === event.currentTarget) close.current() }}>
+  return <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 fade-in lg:items-center" onPointerDown={event => { if (event.target === event.currentTarget) close.current() }}>
     <div ref={box} role="dialog" aria-modal="true" aria-label={label} className="sheet-in w-full max-w-[460px] rounded-t-[28px] bg-paper p-5 pb-[max(env(safe-area-inset-bottom),20px)] lg:rounded-2xl">{children}</div>
   </div>
 }

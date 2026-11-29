@@ -19,7 +19,7 @@ export function RiderPage(props: { title: string; children: React.ReactNode; bac
     whoAmI().then(who => { if (active) setFound(who) }).catch(() => { if (active) setFound(null) })
     return () => { active = false }
   }, [given])
-  return <div className="rider flex min-h-dvh flex-col bg-paper text-ink lg:bg-[#ece8de]">
+  return <div className="rider flex min-h-dvh flex-col bg-paper text-ink lg:bg-well">
     <RiderHeader identity={given ? known : found} fleet={fleet} className="sticky top-0" />
     <main className="mx-auto w-full max-w-[560px] flex-1 px-4 pb-16 pt-3 lg:pt-10">
       <div className="lg:rounded-[28px] lg:bg-paper lg:p-8 lg:shadow-[0_1px_0_rgba(16,35,31,0.04),0_24px_48px_-32px_rgba(16,35,31,0.35)] lg:ring-1 lg:ring-rule">

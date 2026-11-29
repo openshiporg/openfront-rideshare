@@ -7,9 +7,9 @@ const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(
 
 type Tone = 'primary' | 'secondary' | 'danger' | 'plain'
 const tones: Record<Tone, string> = {
-  primary: 'bg-tide text-white shadow-[0_10px_24px_-14px_rgba(15,92,85,0.9)] hover:bg-tide-deep disabled:bg-[#a9bcb8] disabled:shadow-none',
-  secondary: 'bg-white text-ink ring-1 ring-inset ring-rule hover:bg-tide-soft disabled:text-ink-3',
-  danger: 'bg-white text-alert ring-1 ring-inset ring-rule hover:bg-[#fbeceb]',
+  primary: 'bg-tide text-on-tide shadow-[0_10px_24px_-14px_rgba(15,92,85,0.9)] hover:bg-tide-deep disabled:bg-tide-mute disabled:text-on-mute disabled:shadow-none',
+  secondary: 'bg-surface text-ink ring-1 ring-inset ring-rule hover:bg-tide-soft disabled:text-ink-3',
+  danger: 'bg-surface text-alert ring-1 ring-inset ring-rule hover:bg-alert-soft',
   plain: 'bg-transparent text-ink hover:bg-ink/5',
 }
 const sizes = { lg: 'h-14 px-6 text-[17px] rounded-full', md: 'h-12 px-5 text-[16px] rounded-full', sm: 'h-11 px-4 text-[15px] rounded-full' }
@@ -53,12 +53,12 @@ export function Sheet({ children, onHeight, label, className, startOpen = false 
     open ? 'max-h-[calc(100dvh-76px)]' : 'max-h-[max(44dvh,330px)]',
     'lg:bottom-auto lg:left-6 lg:right-auto lg:top-[84px] lg:max-h-[calc(100dvh-108px)] lg:w-[420px] lg:rounded-[28px] lg:pb-5 lg:shadow-[0_0_0_1px_rgba(16,35,31,0.06),0_24px_60px_-20px_rgba(16,35,31,0.45)]',
     className)}>
-    <button type="button" aria-expanded={open} aria-label={open ? 'Show more map' : 'Show more'} className="grid h-7 w-full shrink-0 touch-none place-items-center outline-none focus-visible:bg-tide-soft lg:hidden"
+    <button type="button" aria-expanded={open} aria-label={open ? 'Show more map' : 'Show more'} className="relative z-10 mx-auto -mb-4 grid h-11 w-40 shrink-0 touch-none place-items-start justify-items-center rounded-b-[14px] pt-3 outline-none focus-visible:bg-tide-soft lg:hidden"
       onPointerDown={event => { drag.current = { y: event.clientY, moved: false }; event.currentTarget.setPointerCapture(event.pointerId) }}
       onPointerMove={event => { const start = drag.current; if (!start || start.moved) return; const dy = event.clientY - start.y; if (Math.abs(dy) > 18) { start.moved = true; setOpen(dy < 0) } }}
       onPointerUp={() => { window.setTimeout(() => { drag.current = null }, 0) }}
       onClick={() => { if (!drag.current?.moved) setOpen(value => !value) }}>
-      <span aria-hidden="true" className="block h-1 w-9 rounded-full bg-[#cfcabd]" />
+      <span aria-hidden="true" className="block h-1 w-9 rounded-full bg-rule-strong" />
     </button>
     {children}
   </section>
@@ -117,7 +117,7 @@ export function DropoffMark({ className }: { className?: string }) {
 export function RouteMarks({ className }: { className?: string }) {
   return <span aria-hidden="true" className={cx('flex w-2.5 shrink-0 flex-col items-center', className)}>
     <PickupMark />
-    <span className="my-1 w-px flex-1 bg-[#b9b3a4]" />
+    <span className="my-1 w-px flex-1 bg-mute" />
     <DropoffMark />
   </span>
 }

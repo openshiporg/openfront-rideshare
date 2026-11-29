@@ -23,7 +23,7 @@ export default function OnboardingDialog({ isOpen, onClose }: { isOpen: boolean;
     <Dialog open={isOpen} onOpenChange={open => { if (!open && !isLoading) onClose() }}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Set up Openfront Rideshare</DialogTitle>
+          <DialogTitle>Set up your fleet</DialogTitle>
           <DialogDescription>
             Set up your first services, fares and driver. Real operation still needs verified provider and driver documents.
           </DialogDescription>
@@ -47,7 +47,7 @@ export default function OnboardingDialog({ isOpen, onClose }: { isOpen: boolean;
           </div>
         ) : (
           <>
-            <RadioGroup value={mode} disabled={isLoading} onValueChange={value => { if (!isLoading && (value === 'minimal' || value === 'full')) setMode(value) }} aria-label="Setup template" className="grid grid-cols-2 gap-3">{(['minimal','full'] as const).map(value => <Label key={value} htmlFor={`setup-${value}`} className="flex items-start gap-3 rounded-lg border p-4"><RadioGroupItem id={`setup-${value}`} value={value} /><span><span className="font-medium capitalize">{value}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{value === 'minimal' ? 'One sample service.' : 'Standard and accessible samples.'}</span></span></Label>)}</RadioGroup>
+            <RadioGroup value={mode} disabled={isLoading} onValueChange={value => { if (!isLoading && (value === 'minimal' || value === 'full')) setMode(value) }} aria-label="Setup template" className="grid grid-cols-2 gap-3">{(['minimal','full'] as const).map(value => <Label key={value} htmlFor={`setup-${value}`} className="flex items-start gap-3 rounded-lg border p-4"><RadioGroupItem id={`setup-${value}`} value={value} /><span><span className="font-medium capitalize">{value}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{value === 'minimal' ? 'One standard service.' : 'Standard and accessible services.'}</span></span></Label>)}</RadioGroup>
             <div className="flex flex-wrap gap-2">
               <Button disabled={isLoading} onClick={() => runOnboarding(mode)}>
                 {isLoading ? 'Saving setup…' : 'Continue setup'}

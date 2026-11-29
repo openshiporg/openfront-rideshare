@@ -261,7 +261,7 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
       onNow={() => dispatch({ type: 'setWhen', when: null })} onWhen={() => setWhenOpen(true)} onPick={(field, place) => dispatch({ type: 'pick', field, place })} onField={field => dispatch({ type: 'openSearch', field })}
       onSetOnMap={field => dispatch({ type: 'setOnMap', field })} onBack={() => dispatch({ type: 'back' })} onUseLocation={() => { void findMe(true) }} locating={locating} />}
 
-    {whenOpen && phase !== 'ride' && <div className="fixed inset-0 z-50 flex items-end bg-ink/45 fade-in lg:items-center lg:justify-center" onPointerDown={event => { if (event.target === event.currentTarget) setWhenOpen(false) }}>
+    {whenOpen && phase !== 'ride' && <div className="fixed inset-0 z-50 flex items-end bg-black/50 fade-in lg:items-center lg:justify-center" onPointerDown={event => { if (event.target === event.currentTarget) setWhenOpen(false) }}>
       <div role="dialog" aria-modal="true" aria-label="Schedule a pickup" className="sheet-in w-full rounded-t-[28px] bg-paper pb-[max(env(safe-area-inset-bottom),12px)] pt-4 lg:max-w-[460px] lg:rounded-[28px] lg:pb-4">
         <WhenPanel when={flow.when} leadMinutes={selected?.advanceBookingMinutes ?? 0} onCancel={() => setWhenOpen(false)} onDone={when => { dispatch({ type: 'setWhen', when }); setWhenOpen(false) }} />
       </div>
@@ -270,9 +270,9 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
     {phase === 'home' && <Sheet key="home" label="Get a ride" onHeight={setSheet}>
       <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-2 pt-1 lg:px-5 lg:pt-5">
         <h1 className="display text-[22px] font-bold leading-7 tracking-[-0.02em]">Get a ride</h1>
-        <div className="relative mt-3 overflow-hidden rounded-[20px] bg-white shadow-[0_1px_0_rgba(16,35,31,0.04),0_10px_24px_-18px_rgba(16,35,31,0.35)] ring-1 ring-rule">
+        <div className="relative mt-3 overflow-hidden rounded-[20px] bg-surface shadow-[0_1px_0_rgba(16,35,31,0.04),0_10px_24px_-18px_rgba(16,35,31,0.35)] ring-1 ring-rule">
           {/* One line joins the two marks, so they read as the trip's two ends. */}
-          <span aria-hidden="true" className="absolute left-[20.5px] top-[39px] h-[46px] w-px bg-[#b9b3a4]" />
+          <span aria-hidden="true" className="absolute left-[20.5px] top-[39px] h-[46px] w-px bg-mute" />
           {(['pickup', 'dropoff'] as const).map(which => {
             const value = which === 'pickup' ? (flow.pickup ? (flow.pickupSource === 'gps' ? flow.pickup.label : flow.pickup.name) : locating ? 'Finding your location…' : 'Choose pickup') : 'Where to?'
             return <button key={which} type="button" onClick={() => dispatch({ type: 'openSearch', field: which })} className={cx('press flex h-[62px] w-full items-center gap-3.5 px-4 text-left outline-none hover:bg-paper/60 focus-visible:bg-tide-soft', which === 'dropoff' && 'border-t border-rule')}>
@@ -290,7 +290,7 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
           <h2 className="mt-5 text-[13px] font-semibold text-ink-3">Recent</h2>
           <ul className="mt-1 divide-y divide-rule">
             {recents.slice(0, 3).map(place => <li key={place.label}>
-              <button type="button" onClick={() => dispatch({ type: 'pick', field: 'dropoff', place })} className="press -mx-2 flex min-h-[60px] w-[calc(100%+16px)] items-center gap-3 rounded-[14px] px-2 py-1.5 text-left outline-none hover:bg-white focus-visible:bg-white">
+              <button type="button" onClick={() => dispatch({ type: 'pick', field: 'dropoff', place })} className="press -mx-2 flex min-h-[60px] w-[calc(100%+16px)] items-center gap-3 rounded-[14px] px-2 py-1.5 text-left outline-none hover:bg-surface focus-visible:bg-surface">
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-tide-soft text-tide"><Icon.history className="size-[18px]" /></span>
                 <span className="min-w-0 flex-1"><span className="block truncate text-[16px] font-medium">{place.name}</span><span className="block truncate text-[13px] text-ink-3">{place.detail}</span></span>
                 <Icon.chevronRight className="size-4 shrink-0 text-ink-3" />
@@ -298,7 +298,7 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
             </li>)}
           </ul>
         </>}
-        {servicesError && <p role="alert" className="mt-3 rounded-[14px] bg-[#fbeceb] px-4 py-3 text-[14px] text-alert">Rides are unavailable right now. Try again shortly.</p>}
+        {servicesError && <p role="alert" className="mt-3 rounded-[14px] bg-alert-soft px-4 py-3 text-[14px] text-alert">Rides are unavailable right now. Try again shortly.</p>}
       </div>
     </Sheet>}
 
@@ -306,7 +306,7 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
       <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-2 pt-1 lg:px-5 lg:pt-4">
         <SheetTitle onBack={() => dispatch({ type: 'back' })}>{pinField === 'pickup' ? 'Set your pickup spot' : 'Set your destination'}</SheetTitle>
         <p className="mt-1 text-[14px] text-ink-2">Drag the map to move the pin</p>
-        <div className="mt-3 flex min-h-[62px] items-center gap-3.5 rounded-[20px] bg-white px-4 ring-1 ring-rule">
+        <div className="mt-3 flex min-h-[62px] items-center gap-3.5 rounded-[20px] bg-surface px-4 ring-1 ring-rule">
           {pinField === 'pickup' ? <PickupMark /> : <DropoffMark />}
           <span className="min-w-0 flex-1 truncate text-[16px] font-medium">{pinBusy || !pinPlace ? 'Finding address…' : pinPlace.label}</span>
           {pinBusy && <Spinner className="size-4 text-tide" />}
@@ -317,9 +317,9 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
 
     {(phase === 'choose' || phase === 'requesting') && <Sheet key="choose" label="Choose a ride" onHeight={setSheet}>
       <div className="shrink-0 px-4 lg:px-5 lg:pt-4">
-        <SheetTitle onBack={phase === 'choose' ? () => dispatch({ type: 'back' }) : undefined} aside={<button type="button" disabled={phase === 'requesting'} onClick={() => setWhenOpen(true)} aria-label={flow.when ? `Scheduled ${dayAndTime(flow.when)}. Change time` : 'Leaving now. Schedule for later'} className="press flex h-11 max-w-[11rem] items-center gap-1 rounded-full bg-white pl-3.5 pr-2.5 text-[14px] font-semibold outline-none ring-1 ring-inset ring-rule hover:bg-tide-soft focus-visible:ring-2 focus-visible:ring-tide"><span className="truncate">{flow.when ? dayAndTime(flow.when) : 'Now'}</span><Icon.chevronDown className="size-4 shrink-0 text-ink-3" /></button>}>{phase === 'requesting' ? 'Requesting your ride…' : 'Choose a ride'}</SheetTitle>
+        <SheetTitle onBack={phase === 'choose' ? () => dispatch({ type: 'back' }) : undefined} aside={<button type="button" disabled={phase === 'requesting'} onClick={() => setWhenOpen(true)} aria-label={flow.when ? `Scheduled ${dayAndTime(flow.when)}. Change time` : 'Leaving now. Schedule for later'} className="press flex h-11 max-w-[11rem] items-center gap-1 rounded-full bg-surface pl-3.5 pr-2.5 text-[14px] font-semibold outline-none ring-1 ring-inset ring-rule hover:bg-tide-soft focus-visible:ring-2 focus-visible:ring-tide"><span className="truncate">{flow.when ? dayAndTime(flow.when) : 'Now'}</span><Icon.chevronDown className="size-4 shrink-0 text-ink-3" /></button>}>{phase === 'requesting' ? 'Requesting your ride…' : 'Choose a ride'}</SheetTitle>
         {/* The trip, one tap from changing either end. */}
-        <button type="button" disabled={phase === 'requesting'} onClick={() => dispatch({ type: 'back' })} aria-label="Change pickup or destination" className="press mt-3 hidden w-full items-stretch gap-3 rounded-[16px] bg-white px-3.5 py-2.5 lg:flex text-left outline-none ring-1 ring-rule hover:ring-[#cfc9ba] focus-visible:ring-2 focus-visible:ring-tide">
+        <button type="button" disabled={phase === 'requesting'} onClick={() => dispatch({ type: 'back' })} aria-label="Change pickup or destination" className="press mt-3 hidden w-full items-stretch gap-3 rounded-[16px] bg-surface px-3.5 py-2.5 lg:flex text-left outline-none ring-1 ring-rule hover:ring-rule-strong focus-visible:ring-2 focus-visible:ring-tide">
           <RouteMarks className="py-[5px]" />
           <span className="min-w-0 flex-1 space-y-1.5 text-[15px] font-medium leading-5">
             <span className="block truncate">{flow.pickup ? (flow.pickupSource === 'gps' ? flow.pickup.label : flow.pickup.name) : 'Pickup'}</span>
@@ -337,8 +337,8 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
           return <li key={service.id} className="tile-in" style={{ animationDelay: `${index * 40}ms` }}>
             <button type="button" role="radio" aria-checked={active} disabled={!bookable || phase === 'requesting'} onClick={() => dispatch({ type: 'selectService', serviceId: service.id })}
               className={cx('press flex min-h-[72px] w-full items-center gap-3 rounded-[18px] py-2.5 pl-3 pr-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-tide focus-visible:ring-offset-2 focus-visible:ring-offset-paper',
-                active ? 'bg-white shadow-[0_10px_24px_-16px_rgba(15,92,85,0.7)] ring-2 ring-inset ring-tide' : 'bg-white/70 ring-1 ring-inset ring-rule hover:bg-white hover:ring-[#cfc9ba]', !bookable && 'opacity-50')}>
-              <span className={cx('grid h-12 w-16 shrink-0 place-items-center rounded-[14px]', active ? 'bg-tide text-white' : 'bg-tide-soft text-tide-deep')}>
+                active ? 'bg-surface shadow-[0_10px_24px_-16px_rgba(15,92,85,0.7)] ring-2 ring-inset ring-tide' : 'bg-surface/70 ring-1 ring-inset ring-rule hover:bg-surface hover:ring-rule-strong', !bookable && 'opacity-50')}>
+              <span className={cx('grid h-12 w-16 shrink-0 place-items-center rounded-[14px]', active ? 'bg-tide text-on-tide' : 'bg-tide-soft text-tide-deep')}>
                 <VehicleArt src={vehicleArt(service.category, { seats: service.passengerCapacity, wheelchair: service.wheelchairAccessible })} className="h-8 w-11" />
               </span>
               <span className="min-w-0 flex-1">
@@ -356,7 +356,7 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
       </RideList>
       <div className="mt-1 shrink-0 border-t border-rule px-4 pt-2.5 lg:px-5">
         <p className="flex min-h-6 items-center gap-2 text-[13px] font-medium text-ink-2"><Icon.card className="size-4 shrink-0" /><span className="min-w-0 flex-1 truncate">{saved.card ? `${cardName(saved.card)} · charged after the ride` : identity ? 'Card, after your driver is assigned' : 'Pay after your driver is assigned'}</span>{tripSeconds != null && <span className="shrink-0 tabular-nums text-ink-3">{minutes(tripSeconds)}{tripMiles ? ` · ${tripMiles} mi` : ''}</span>}</p>
-        {flow.error && <p role="alert" className="mt-2 rounded-[14px] bg-[#fbeceb] px-3.5 py-2.5 text-[14px] text-alert">{flow.error}</p>}
+        {flow.error && <p role="alert" className="mt-2 rounded-[14px] bg-alert-soft px-3.5 py-2.5 text-[14px] text-alert">{flow.error}</p>}
         <Button size="lg" className="mt-2.5 w-full" disabled={!selected || phase === 'requesting' || !selected.readiness?.bookingEnabled} onClick={() => void request()}>
           {phase === 'requesting' ? <><Spinner className="size-5" />Requesting…</> : <>
             {/* The chosen row already names the ride; narrow phones get the short verb so the button never truncates. */}
@@ -414,7 +414,7 @@ function RideList({ count, children }: { count: number; children: React.ReactNod
   return <div className="relative flex min-h-0 shrink flex-col">
     <ul ref={ref} role="radiogroup" aria-label="Rides" className={cx('mt-2 grid min-h-[80px] shrink grid-cols-1 gap-2 overflow-y-auto overscroll-contain px-4 pb-1 lg:max-h-[44dvh] lg:px-5', hidden > 0 && '[mask-image:linear-gradient(to_bottom,#000_calc(100%-28px),transparent)]')}>{children}</ul>
     {hidden > 0 && <button type="button" onClick={() => ref.current?.scrollBy({ top: ref.current.clientHeight * 0.8, behavior: reduced() ? 'auto' : 'smooth' })}
-      className="press absolute -bottom-3 left-1/2 z-10 flex min-h-11 -translate-x-1/2 items-center rounded-full bg-white px-3 text-[13px] font-semibold text-ink shadow-[0_2px_8px_-2px_rgba(16,35,31,0.35)] ring-1 ring-rule">
+      className="press absolute -bottom-3 left-1/2 z-10 flex min-h-11 -translate-x-1/2 items-center rounded-full bg-surface px-3 text-[13px] font-semibold text-ink shadow-[0_2px_8px_-2px_rgba(16,35,31,0.35)] ring-1 ring-rule">
       {hidden} more {hidden === 1 ? 'ride' : 'rides'}<Icon.chevronDown className="ml-1 inline size-3.5" />
     </button>}
   </div>

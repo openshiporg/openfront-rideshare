@@ -51,7 +51,9 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <link href="/favicon.svg" rel="icon" />
+        <link href="/favicon.svg" rel="icon" type="image/svg+xml" />
+        <link href="/favicon.ico" rel="alternate icon" sizes="any" />
+        <link href="/apple-touch-icon.png" rel="apple-touch-icon" />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${archivo.variable} ${bricolage.variable} ${instrument.variable} antialiased`}

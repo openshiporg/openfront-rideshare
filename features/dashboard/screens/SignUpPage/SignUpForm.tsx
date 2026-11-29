@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { signUp } from "@/features/dashboard/actions";
-import { Logo } from "@/features/dashboard/components/Logo";
+import { Logo, type LogoBrand } from "@/features/dashboard/components/Logo";
 
 type ActionState = {
   message: string | null;
@@ -48,7 +48,7 @@ function SubmitButton() {
   );
 }
 
-export function SignUpForm() {
+export function SignUpForm({ brand }: { brand?: LogoBrand }) {
   const [showPassword, setShowPassword] = useState(false);
   const [state, formAction] = useActionState(signUp, initialState);
 
@@ -56,7 +56,7 @@ export function SignUpForm() {
     <main className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
       <div className="w-full max-w-sm">
         <div className="flex items-center space-x-1.5">
-          <Logo aria-hidden="true" />
+          <Logo brand={brand} />
         </div>
         <h1 className="mt-6 text-lg font-semibold text-foreground dark:text-foreground">
           Create your account

@@ -27,6 +27,7 @@ type Props = {
 }
 
 const STYLE = 'https://tiles.openfreemap.org/styles/positron'
+const DARK_STYLE = 'https://tiles.openfreemap.org/styles/dark'
 const PANEL = 448 // the left panel at desktop widths
 const NO_ROUTE: LngLat[] = []
 const same = (a: LngLat, b: LngLat) => Math.abs(a[0] - b[0]) < 1e-4 && Math.abs(a[1] - b[1]) < 1e-4
@@ -37,6 +38,8 @@ export function RiderMap({ user, pickup, dropoff, route, bottom, top = 72, pin, 
   const [failed, setFailed] = useState(false)
   const [moving, setMoving] = useState(false)
   const desktop = useDesktop()
+  const dark = useDark()
+  const lineColor = dark ? '#4cc2b0' : '#0f5c55'
 
   const sameAsPickup = Boolean(user && pickup && same(user, pickup.point))
   const showUser = user && !(sameAsPickup && dropoff) ? user : null
@@ -48,27 +51,27 @@ export function RiderMap({ user, pickup, dropoff, route, bottom, top = 72, pin, 
   const line = route && route.length >= 2 ? route : NO_ROUTE
   const space = [showUser && { kind: 'user', point: showUser }, showPickup && { kind: 'pickup', point: showPickup.point }, showDropoff && { kind: 'dropoff', point: showDropoff.point }].filter(Boolean) as MarkerSpace[]
 
-  return <div role="region" aria-label="Map" className="absolute inset-0 bg-[#eeece6]" style={{ ['--sheet' as string]: `${bottom}px`, ['--map-top' as string]: `${top}px` }}>
+  return <div role="region" aria-label="Map" className="absolute inset-0 bg-well" style={{ ['--sheet' as string]: `${bottom}px`, ['--map-top' as string]: `${top}px` }}>
     <MapBoundary onError={() => setFailed(true)}>
-      <Map className="rider-map" theme="light" styles={{ light: STYLE, dark: STYLE }} center={[-98.5, 39.5]} zoom={3} attributionControl={false} dragRotate={false} pitchWithRotate={false} touchPitch={false} fadeDuration={reduced() ? 0 : 200}>
-        <MapSetup space={space} onFailed={() => setFailed(true)} />
+      <Map className="rider-map" theme={dark ? 'dark' : 'light'} styles={{ light: STYLE, dark: DARK_STYLE }} center={[-98.5, 39.5]} zoom={3} attributionControl={false} dragRotate={false} pitchWithRotate={false} touchPitch={false} fadeDuration={reduced() ? 0 : 200}>
+        <MapSetup dark={dark} space={space} onFailed={() => setFailed(true)} />
         <Framing user={user} pickup={pickup} dropoff={dropoff} route={route} top={top} bottom={bottom} pin={pin} />
         <PinTracker pin={pin} top={top} bottom={bottom} onMoving={setMoving} onPinMove={onPinMove} />
-        <MapRoute id="ride-halo" coordinates={line} color="#0f5c55" width={13} opacity={0.16} interactive={false} />
-        <MapRoute id="ride-line" coordinates={line} color="#0f5c55" width={4.5} opacity={1} interactive={false} />
+        <MapRoute id="ride-halo" coordinates={line} color={lineColor} width={13} opacity={dark ? 0.24 : 0.16} interactive={false} />
+        <MapRoute id="ride-line" coordinates={line} color={lineColor} width={4.5} opacity={1} interactive={false} />
         {showUser && <MapMarker key="user" longitude={showUser[0]} latitude={showUser[1]} anchor="center">
           <MarkerContent className="cursor-default"><div aria-hidden="true" className="rider-marker rider-marker-user"><span /></div></MarkerContent>
         </MapMarker>}
         {showPickup && <MapMarker key="pickup" longitude={showPickup.point[0]} latitude={showPickup.point[1]} anchor="center">
           <MarkerContent className="cursor-default">
             <div aria-hidden="true" className={`rider-marker rider-marker-pickup${searching ? ' is-pulsing' : ''}`}><span /></div>
-            {labelled && showPickup.label && <MarkerLabel position="bottom" className="rider-marker-label mt-1.5 bg-white text-[12px] font-semibold text-ink">{showPickup.label}</MarkerLabel>}
+            {labelled && showPickup.label && <MarkerLabel position="bottom" className="rider-marker-label mt-1.5 bg-surface text-[12px] font-semibold text-ink">{showPickup.label}</MarkerLabel>}
           </MarkerContent>
         </MapMarker>}
         {showDropoff && <MapMarker key="dropoff" longitude={showDropoff.point[0]} latitude={showDropoff.point[1]} anchor="bottom">
           <MarkerContent className="cursor-default">
             <div aria-hidden="true" className="rider-marker rider-marker-dropoff"><span><span /></span></div>
-            {showDropoff.label && roomy && <MarkerLabel position="top" className="rider-marker-label mb-1.5 bg-ink text-[12px] font-semibold text-white">{showDropoff.label}</MarkerLabel>}
+            {showDropoff.label && roomy && <MarkerLabel position="top" className="rider-marker-label mb-1.5 bg-ink text-[12px] font-semibold text-paper">{showDropoff.label}</MarkerLabel>}
           </MarkerContent>
         </MapMarker>}
         <MapControls position="bottom-right" showZoom={desktop} showLocate onLocate={({ longitude, latitude }) => onLocate?.([round(longitude), round(latitude)])} className="rider-map-controls" />
@@ -77,12 +80,25 @@ export function RiderMap({ user, pickup, dropoff, route, bottom, top = 72, pin, 
     {pin && <div aria-hidden="true" className="rider-centre-pin pointer-events-none absolute z-10">
       <span className="absolute -left-[5px] -top-[2px] h-1 w-2.5 rounded-full bg-ink/30" />
       <span className={`absolute -left-[9px] -top-[44px] flex flex-col items-center transition-transform duration-150 ease-out motion-reduce:transition-none ${moving ? '-translate-y-2' : ''}`}>
-        <span className={`block size-[18px] rounded-full border-[5px] bg-white shadow-[0_2px_6px_rgba(16,35,31,0.3)] ${pin === 'pickup' ? 'border-tide' : 'border-signal'}`} />
+        <span className={`block size-[18px] rounded-full border-[5px] bg-surface shadow-[0_2px_6px_rgba(16,35,31,0.3)] ${pin === 'pickup' ? 'border-tide' : 'border-signal'}`} />
         <span className={`block h-6 w-[3px] rounded-full ${pin === 'pickup' ? 'bg-tide' : 'bg-signal'}`} />
       </span>
     </div>}
-    {failed && <p className="absolute left-1/2 top-1/3 z-10 -translate-x-1/2 rounded-full bg-white px-4 py-2 text-[14px] font-medium shadow">Map unavailable</p>}
+    {failed && <p className="absolute left-1/2 top-1/3 z-10 -translate-x-1/2 rounded-full bg-surface px-4 py-2 text-[14px] font-medium shadow">Map unavailable</p>}
   </div>
+}
+
+/** The rider app follows the device's light or dark setting. */
+function useDark() {
+  const [dark, setDark] = useState(false)
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-color-scheme: dark)')
+    const update = () => setDark(query.matches)
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  return dark
 }
 
 function useDesktop() {
@@ -111,7 +127,7 @@ function markerSpace(points: MarkerSpace[]): GeoJSON.FeatureCollection {
 }
 
 /** One-time map setup: no rotation, paper tones, and room for the markers among the labels. */
-function MapSetup({ space, onFailed }: { space: MarkerSpace[]; onFailed: () => void }) {
+function MapSetup({ space, onFailed, dark }: { space: MarkerSpace[]; onFailed: () => void; dark: boolean }) {
   const { map, isLoaded } = useMap()
   const failed = useRef(onFailed)
   const spaceRef = useRef(space)
@@ -127,7 +143,7 @@ function MapSetup({ space, onFailed }: { space: MarkerSpace[]; onFailed: () => v
 
   useEffect(() => {
     if (!map || !isLoaded) return
-    monochrome(map)
+    monochrome(map, dark)
     // The map credit sits bottom left, clear of the locate and zoom controls on the right.
     let cancelled = false
     if (!map.getContainer().querySelector('.maplibregl-ctrl-attrib')) void import('maplibre-gl').then(lib => {
@@ -148,7 +164,7 @@ function MapSetup({ space, onFailed }: { space: MarkerSpace[]; onFailed: () => v
       } })
     } catch { /* labels may overlap a marker; nothing else depends on this */ }
     return () => { cancelled = true }
-  }, [map, isLoaded])
+  }, [map, isLoaded, dark])
 
   const key = space.map(item => `${item.kind}:${item.point.join()}`).join('|')
   useEffect(() => {
@@ -215,8 +231,36 @@ function PinTracker({ pin, top, bottom, onMoving, onPinMove }: Pick<Props, 'pin'
 }
 
 /** Positron, warmed to paper tones so only the trip carries colour. */
-function monochrome(instance: MapLibreMap) {
-  const paint: Array<[string, string, unknown]> = [
+const NIGHT: Array<[string, string, unknown]> = [
+  ['background', 'background-color', '#111b19'],
+  ['water', 'fill-color', '#0b2b2d'],
+  ['waterway', 'line-color', '#0b2b2d'],
+  ['landuse_park', 'fill-color', '#14271f'],
+  ['landcover_wood', 'fill-color', '#13231d'],
+  ['landuse_residential', 'fill-color', '#141f1c'],
+  ['building', 'fill-color', '#19241f'],
+  ['building', 'fill-outline-color', '#1f2c27'],
+  ['highway_path', 'line-color', '#243430'],
+  ['highway_minor', 'line-color', '#2a3a35'],
+  ['highway_major_inner', 'line-color', '#3a4d47'],
+  ['highway_major_subtle', 'line-color', '#324540'],
+  ['highway_major_casing', 'line-color', '#1b2724'],
+  ['highway_motorway_inner', 'line-color', '#465c55'],
+  ['highway_motorway_subtle', 'line-color', '#3a4d47'],
+  ['highway_motorway_casing', 'line-color', '#1b2724'],
+  ['railway', 'line-color', '#2a3a35'],
+  ['railway_minor', 'line-color', '#2a3a35'],
+  ['railway_transit', 'line-color', '#2a3a35'],
+  ['water_name', 'text-color', '#5f8f8c'],
+  ['water_name', 'text-halo-color', '#0b2b2d'],
+  ['highway_name_other', 'text-color', '#93a59e'],
+  ['highway_name_other', 'text-halo-color', '#111b19'],
+  ['highway_name_motorway', 'text-color', '#93a59e'],
+  ...['place_other', 'place_suburb', 'place_village', 'place_town', 'place_city', 'place_city_large', 'place_state', 'place_country_other', 'place_country_minor', 'place_country_major'].flatMap(layer => [[layer, 'text-color', '#c3d0ca'], [layer, 'text-halo-color', '#111b19']] as Array<[string, string, unknown]>),
+]
+
+function monochrome(instance: MapLibreMap, dark = false) {
+  const paint: Array<[string, string, unknown]> = dark ? NIGHT : [
     ['background', 'background-color', '#efede7'],
     ['water', 'fill-color', '#d3e1df'],
     ['waterway', 'line-color', '#d3e1df'],

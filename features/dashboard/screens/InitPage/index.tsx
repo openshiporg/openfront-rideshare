@@ -91,7 +91,7 @@ export function InitPage() {
     <main className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
       <div className="w-full max-w-sm">
         <div className="flex items-center space-x-1.5">
-          <Logo aria-hidden="true" />
+          <Logo />
         </div>
         <h1 className="mt-6 text-lg font-semibold text-foreground dark:text-foreground">
           Create admin account

@@ -36,8 +36,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { AdminMeta } from '../hooks/useAdminMeta'
-import { Home, Database, ChevronRight, Package } from 'lucide-react'
-import { Logo, LogoIcon } from '@/features/dashboard/components/Logo'
+import { Home, ChevronRight, Package } from 'lucide-react'
+import { FleetMark, Logo, type LogoBrand } from '@/features/dashboard/components/Logo'
 import { UserProfileClient } from './UserProfileClient'
 import { OnboardingCards } from '@/features/platform/onboarding/components/OnboardingCards'
 import { dismissOnboarding } from '@/features/platform/onboarding/actions/onboarding'
@@ -60,10 +60,11 @@ interface User {
 interface SidebarProps {
   adminMeta: AdminMeta | null
   user?: User | null
+  brand?: LogoBrand
   onOpenDialog?: () => void
 }
 
-export function Sidebar({ adminMeta, user, onOpenDialog }: SidebarProps) {
+export function Sidebar({ adminMeta, user, brand, onOpenDialog }: SidebarProps) {
   const { isMobile, setOpenMobile } = useSidebar()
   const pathname = usePathname()
   const { basePath } = useDashboard()
@@ -92,7 +93,8 @@ export function Sidebar({ adminMeta, user, onOpenDialog }: SidebarProps) {
   )
 
   // Convert lists to sidebar links format
-  const modelLinks = visibleSidebarLists(listsArray as any[], user).map((list: any) => ({
+  const showRecords = user?.capabilities?.fleetAdmin === true
+  const modelLinks = (showRecords ? visibleSidebarLists(listsArray as any[], user) : []).map((list: any) => ({
     title: list.label,
     href: `/dashboard/${list.path}`
   }))
@@ -125,12 +127,12 @@ export function Sidebar({ adminMeta, user, onOpenDialog }: SidebarProps) {
       <SidebarHeader>
         <SidebarMenuButton asChild>
           <div className="group-has-[[data-collapsible=icon]]/sidebar-wrapper:hidden p-1.5">
-            <Logo variant="sidebar" />
+            <Logo variant="sidebar" brand={brand} />
           </div>
         </SidebarMenuButton>
         <SidebarMenuButton asChild>
           <div className="hidden group-has-[[data-collapsible=icon]]/sidebar-wrapper:block">
-            <LogoIcon className="size-5 text-cyan-600" color="#0891b2" suffix="-full-header" />
+            <FleetMark brand={brand} className="size-5" />
           </div>
         </SidebarMenuButton>
       </SidebarHeader>
@@ -151,8 +153,8 @@ export function Sidebar({ adminMeta, user, onOpenDialog }: SidebarProps) {
         </SidebarGroup>
 
         {/* Platform Routes */}
-        <SidebarGroup>
-          <SidebarGroupLabel>Platform</SidebarGroupLabel>
+        {(standaloneItemsWithBasePath.length > 0 || platformItems.length > 0) && <SidebarGroup>
+          <SidebarGroupLabel>Fleet</SidebarGroupLabel>
           <SidebarMenu className="group-has-[[data-collapsible=icon]]/sidebar-wrapper:hidden gap-0">
             {/* Standalone Items in Expanded Mode */}
             {standaloneItemsWithBasePath.map((item) => (
@@ -267,11 +269,11 @@ export function Sidebar({ adminMeta, user, onOpenDialog }: SidebarProps) {
               </DropdownMenu>
             ))}
           </SidebarMenu>
-        </SidebarGroup>
+        </SidebarGroup>}
 
-        {/* Models */}
-        <SidebarGroup>
-          <SidebarGroupLabel>Models</SidebarGroupLabel>
+        {/* All records: the owner's tool. Other staff work from the pages above. */}
+        {modelLinks.length > 0 && <SidebarGroup>
+          <SidebarGroupLabel>Records</SidebarGroupLabel>
           <SidebarMenu className="group-has-[[data-collapsible=icon]]/sidebar-wrapper:hidden">
             <Collapsible
               asChild
@@ -282,7 +284,7 @@ export function Sidebar({ adminMeta, user, onOpenDialog }: SidebarProps) {
                 <CollapsibleTrigger asChild>
                   <SidebarMenuButton>
                     <Package className="h-4 w-4" />
-                    <span>Models</span>
+                    <span>All records</span>
                     <ChevronRight className="ml-auto h-4 w-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
@@ -356,7 +358,7 @@ export function Sidebar({ adminMeta, user, onOpenDialog }: SidebarProps) {
               </SidebarMenuItem>
             </DropdownMenu>
           </SidebarMenu>
-        </SidebarGroup>
+        </SidebarGroup>}
       </SidebarContent>
       
       <SidebarFooter>
@@ -365,7 +367,7 @@ export function Sidebar({ adminMeta, user, onOpenDialog }: SidebarProps) {
           <OnboardingCards
             steps={[{
               href: '#onboarding',
-              title: 'Welcome to Openfront Rideshare',
+              title: 'Welcome to your fleet',
               description: 'Your fleet is empty. Click get started to create services, fares, evidence policies, and a first driver.',
             }]}
             onboardingStatus={user?.onboardingStatus}

@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { ThemeProvider } from "next-themes";
+import { getFleetBrand } from "@/features/dashboard/lib/fleetBrand";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "Openfront Dashboard",
-  description: "Admin interface for Openfront",
-};
+// The staff side is titled with the fleet's own name, as the rider app is.
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  const brand = await getFleetBrand();
+  const name = brand?.name || "Rideshare";
+  return { title: `${name} · Fleet staff`, description: `Dispatch, drivers and payments for ${name}.`, robots: { index: false, follow: false } };
+}
 
 export default function DashboardLayout({
   children,

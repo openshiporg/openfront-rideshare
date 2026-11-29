@@ -18,5 +18,6 @@ export const VIEW_ORDER = [
   "virtual",
   "json",
   "image",
+  "float",
   "integer"
 ];

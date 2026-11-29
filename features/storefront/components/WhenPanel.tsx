@@ -33,8 +33,8 @@ export function WhenPanel({ when, leadMinutes, onDone, onCancel }: { when: strin
       {days.map((d, index) => {
         const on = day === index
         return <button key={d.toISOString()} type="button" role="radio" aria-checked={on} onClick={() => { setDay(index); setSlot(0) }}
-          className={cx('press flex h-[60px] w-14 shrink-0 flex-col items-center justify-center rounded-[18px] outline-none focus-visible:ring-2 focus-visible:ring-tide', on ? 'bg-tide text-white' : 'bg-white text-ink ring-1 ring-inset ring-rule')}>
-          <span className={cx('text-[12px] font-semibold', on ? 'text-white/80' : 'text-ink-3')}>{index === 0 && d.toDateString() === now.toDateString() ? 'Today' : d.toLocaleDateString([], { weekday: 'short' })}</span>
+          className={cx('press flex h-[60px] w-14 shrink-0 flex-col items-center justify-center rounded-[18px] outline-none focus-visible:ring-2 focus-visible:ring-tide', on ? 'bg-tide text-on-tide' : 'bg-surface text-ink ring-1 ring-inset ring-rule')}>
+          <span className={cx('text-[12px] font-semibold', on ? 'text-on-tide/80' : 'text-ink-3')}>{index === 0 && d.toDateString() === now.toDateString() ? 'Today' : d.toLocaleDateString([], { weekday: 'short' })}</span>
           <span className="display text-[18px] font-bold leading-6">{d.getDate()}</span>
         </button>
       })}
@@ -43,7 +43,7 @@ export function WhenPanel({ when, leadMinutes, onDone, onCancel }: { when: strin
       {slots.map(s => {
         const on = chosen?.getTime() === s.getTime()
         return <li key={s.getTime()}><button type="button" role="radio" aria-checked={on} onClick={() => setSlot(s.getTime())}
-          className={cx('press flex h-11 w-full items-center justify-center rounded-full text-[15px] tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-tide', on ? 'bg-tide font-semibold text-white' : 'bg-white text-ink ring-1 ring-inset ring-rule')}>
+          className={cx('press flex h-11 w-full items-center justify-center rounded-full text-[15px] tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-tide', on ? 'bg-tide font-semibold text-on-tide' : 'bg-surface text-ink ring-1 ring-inset ring-rule')}>
           {clock(s)}
         </button></li>
       })}
@@ -63,8 +63,8 @@ export function WhenPanel({ when, leadMinutes, onDone, onCancel }: { when: strin
  */
 export function WhenSwitch({ when, onNow, onSchedule, className }: { when: string | null; onNow: () => void; onSchedule: () => void; className?: string }) {
   const later = Boolean(when)
-  return <div role="radiogroup" aria-label="Pickup time" className={cx('relative grid h-[52px] grid-cols-2 rounded-full bg-[#e9e5da] p-1', className)}>
-    <span aria-hidden="true" className={cx('when-thumb absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-white shadow-[0_1px_2px_rgba(16,35,31,0.12),0_2px_8px_-2px_rgba(16,35,31,0.18)]', later && 'translate-x-full')} />
+  return <div role="radiogroup" aria-label="Pickup time" className={cx('relative grid h-[52px] grid-cols-2 rounded-full bg-well p-1', className)}>
+    <span aria-hidden="true" className={cx('when-thumb absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-surface shadow-[0_1px_2px_rgba(16,35,31,0.12),0_2px_8px_-2px_rgba(16,35,31,0.18)]', later && 'translate-x-full')} />
     <button type="button" role="radio" aria-checked={!later} onClick={onNow}
       className={cx('press relative z-10 flex min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-[15px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-tide', later ? 'text-ink-2' : 'text-ink')}>
       <span className="truncate">Leave now</span>

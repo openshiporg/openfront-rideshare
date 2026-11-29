@@ -1,3 +1,3 @@
-import { HomePage } from "@/features/dashboard/screens/HomePage";
+import { OverviewPage } from "@/features/platform/overview/screens/OverviewPage";
 
-export default HomePage;
+export default OverviewPage;

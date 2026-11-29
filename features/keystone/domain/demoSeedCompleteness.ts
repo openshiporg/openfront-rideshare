@@ -51,18 +51,18 @@ export async function inspectExistingDemoFleet(
   mode: string,
 ): Promise<ExistingDemoSeedDiagnostic> {
   const limitations = [
-    'These checks verify demo fixture structure only; policy-evaluation records are not evidence of approval, licensing, insurance, background clearance, or driver admission.',
+    'These checks verify that the setup records exist; policy-evaluation records are not evidence of approval, licensing, insurance, background clearance, or driver admission.',
     'Provider rows are configuration fixtures only; no provider connectivity, installation, payment, notification, or identity action was checked or performed.',
     'Structural completeness is not dispatch eligibility, operational readiness, or permission to carry real passengers.',
-    'This existing-fleet diagnostic does not create or repair demo records.',
+    'This check does not create or repair records.',
     'Document checks read only bounded kind and relationship metadata through normal driver List access; no file references, evidence contents, review notes, or approval state are projected.',
-    'Required document kinds mirror the current demo seed policy only; an owner must validate any real onboarding evidence policy before operational use.',
+    'Required document kinds follow the fleet setup policy; the owner must confirm the evidence policy that applies before operating.',
   ]
   const missing: string[] = []
   const fleetId = typeof fleet.id === 'string' ? fleet.id : ''
-  if (!fleetId) missing.push('The sample fleet could not be found')
+  if (!fleetId) missing.push('The fleet could not be found')
   if (mode !== 'minimal' && mode !== 'full') {
-    missing.push('supported demo seed mode (minimal or full)')
+    missing.push('A supported setup template (minimal or full)')
   }
   if (fleet.status !== 'active') missing.push('Fleet status set to Active')
   if (!fleetId || (mode !== 'minimal' && mode !== 'full')) {
@@ -123,8 +123,8 @@ export async function inspectExistingDemoFleet(
     ['owner membership', memberships],
     ['active service areas', areas],
     ['active services and linked fare/area rows', services],
-    ['active demo policy and evaluation fixtures', policies],
-    ['active owner-linked demo driver and availability', drivers],
+    ['Active eligibility policy and checks', policies],
+    ['Active first driver and hours', drivers],
     ['active vehicles and driver links', vehicles],
     ['manual payment-provider fixture under existing finance List access', paymentProviders],
   ] as const
@@ -165,20 +165,20 @@ export async function inspectExistingDemoFleet(
   }
 
   const demoPolicy = policies.rows.find(row => activeInFleet(row, fleetId)
-    && row.name === 'Demo driver and vehicle evidence policy' && row.kind === 'driver_eligibility')
+    && row.kind === 'driver_eligibility')
   if (policies.readable && !demoPolicy) missing.push('Active driver eligibility policy')
 
   const demoDriver = drivers.rows.find(row => activeInFleet(row, fleetId) && row.user?.id === userId)
-  if (drivers.readable && !demoDriver) missing.push('Active sample driver linked to your account')
+  if (drivers.readable && !demoDriver) missing.push('An active driver linked to your account')
   const weekdayRules = Array.isArray(demoDriver?.availabilityRules) ? demoDriver.availabilityRules : []
   const missingDays = [1, 2, 3, 4, 5].filter(day => !weekdayRules.some((rule: Record<string, any>) => rule.status === 'active' && rule.dayOfWeek === day))
-  if (demoDriver && missingDays.length) missing.push(`Sample driver hours (missing days ${missingDays.join(', ')})`)
+  if (demoDriver && missingDays.length) missing.push(`Driver hours (missing days ${missingDays.join(', ')})`)
 
   const activeVehicles = vehicles.rows.filter(row => activeInFleet(row, fleetId) && typeof row.id === 'string')
   if (vehicles.readable && activeVehicles.length === 0) missing.push('An active vehicle')
   const pairedVehicles = activeVehicles.filter(vehicle => Array.isArray(vehicle.drivers)
     && vehicle.drivers.some((driver: Record<string, any>) => activeInFleet(driver, fleetId) && driver.id === demoDriver?.id))
-  if (demoDriver && vehicles.readable && pairedVehicles.length === 0) missing.push('A vehicle assigned to the sample driver')
+  if (demoDriver && vehicles.readable && pairedVehicles.length === 0) missing.push('A vehicle assigned to the driver')
 
   if (demoDriver) {
     const documentBranches = [
@@ -197,14 +197,14 @@ export async function inspectExistingDemoFleet(
       const driverDocuments = documents.rows.filter(row => row.kind && row.driver?.id === demoDriver.id && rowInFleet(row.driver, fleetId))
       for (const kind of ['driver_license', 'insurance']) {
         if (!driverDocuments.some(row => row.kind === kind)) {
-          missing.push(`Sample driver: ${kind.replaceAll('_', ' ')} document`)
+          missing.push(`Driver: ${kind.replaceAll('_', ' ')} document`)
         }
       }
       for (const vehicle of pairedVehicles) {
         const vehicleDocuments = documents.rows.filter(row => row.kind && row.vehicle?.id === vehicle.id && rowInFleet(row.vehicle, fleetId))
         for (const kind of ['vehicle_registration', 'inspection']) {
           if (!vehicleDocuments.some(row => row.kind === kind)) {
-            missing.push(`Sample vehicle: ${kind.replaceAll('_', ' ')} document`)
+            missing.push(`Vehicle: ${kind.replaceAll('_', ' ')} document`)
           }
         }
       }
@@ -215,14 +215,14 @@ export async function inspectExistingDemoFleet(
   if (demoPolicy && demoDriver && !policyEvaluations.some((evaluation: Record<string, any>) =>
     evaluation.policy?.id === demoPolicy.id && rowInFleet(evaluation.policy, fleetId)
     && evaluation.driver?.id === demoDriver.id && activeInFleet(evaluation.driver, fleetId))) {
-    missing.push('Eligibility check for the sample driver')
+    missing.push('Eligibility check for the driver')
   }
   const vehiclePolicy = policies.rows.find(row => activeInFleet(row, fleetId) && row.kind === 'vehicle_eligibility')
   const vehicleEvaluations = Array.isArray(vehiclePolicy?.evaluations) ? vehiclePolicy.evaluations : []
   if (pairedVehicles.length && !pairedVehicles.some(vehicle => vehicleEvaluations.some((evaluation: Record<string, any>) =>
     evaluation.policy?.id === vehiclePolicy?.id && rowInFleet(evaluation.policy, fleetId)
     && evaluation.vehicle?.id === vehicle.id && activeInFleet(evaluation.vehicle, fleetId)))) {
-    missing.push('Eligibility check for the sample vehicle')
+    missing.push('Eligibility check for the vehicle')
   }
 
   if (mode === 'full') {
@@ -281,7 +281,7 @@ function makeDiagnostic(mode: string, missing: string[], limitations: string[]):
     missing,
     limitations,
     message: setupComplete
-      ? 'Existing demo fixture structure passed bounded source checks; no operational readiness is implied.'
-      : 'Existing demo fixture completeness is missing or unverified. Onboarding remains in progress; this check did not repair or create records.',
+      ? 'The fleet setup records are in place. This is not a licensing or readiness approval.'
+      : 'Some fleet setup records are missing or could not be checked. Setup remains in progress; this check did not repair or create records.',
   }
 }

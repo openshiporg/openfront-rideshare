@@ -2,12 +2,14 @@ export const dynamic = 'force-dynamic';
 
 import { DashboardLayout } from '@/features/dashboard/components/DashboardLayout';
 import { getAdminMetaAction, getAuthenticatedUser } from '@/features/dashboard/actions';
+import { getFleetBrand } from '@/features/dashboard/lib/fleetBrand';
 
 export default async function ListLayout({ children }: { children: React.ReactNode }) {
   // Fetch adminMeta and user data server-side to avoid loading states
-  const [adminMetaResponse, userResponse] = await Promise.all([
+  const [adminMetaResponse, userResponse, brand] = await Promise.all([
     getAdminMetaAction(),
-    getAuthenticatedUser()
+    getAuthenticatedUser(),
+    getFleetBrand()
   ]);
   
   const adminMeta = adminMetaResponse.success ? adminMetaResponse.data : null;
@@ -15,7 +17,7 @@ export default async function ListLayout({ children }: { children: React.ReactNo
   const user = item ? { ...item, capabilities: userResponse.data?.rideshareCapabilities ?? null } : null;
 
   return (
-    <DashboardLayout adminMeta={adminMeta} authenticatedItem={user}>
+    <DashboardLayout adminMeta={adminMeta} authenticatedItem={user} brand={brand}>
       {children}
     </DashboardLayout>
   );

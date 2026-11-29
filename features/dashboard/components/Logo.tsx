@@ -1,64 +1,68 @@
 import { cn } from "@/lib/utils";
-import { Syne } from "next/font/google";
+import { storeLogoMark } from "@/features/storefront/lib/store-mark";
 import { LogoIcon } from "./LogoIcon";
 
-const syne = Syne({
-  subsets: ["latin"],
-  display: "swap",
-  adjustFontFallback: false,
-});
-
-const LOGO_COLOR = "#0891b2";
+export type LogoBrand = { name: string; logoIcon?: string | null; logoColor?: string | null } | null | undefined;
 
 interface LogoProps {
   className?: string;
   textClassName?: string;
   iconClassName?: string;
   variant?: "default" | "sidebar";
+  /** The fleet whose staff are signing in; its own mark and name are shown. */
+  brand?: LogoBrand;
 }
 
+/** The fleet's mark, the same one riders see in the booking app. */
+export function FleetMark({ brand, className }: { brand?: LogoBrand; className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      alt=""
+      src={`data:image/svg+xml,${encodeURIComponent(storeLogoMark(brand?.logoIcon))}`}
+      style={{ filter: `hue-rotate(${Number(brand?.logoColor) || 0}deg)` }}
+      className={cn("shrink-0 object-contain", className)}
+    />
+  );
+}
+
+/** Staff-side brand: the fleet's mark and name, with "Fleet staff" beneath. Before a fleet exists it reads "Rideshare". */
 export const Logo = ({
   className,
   textClassName,
   iconClassName,
   variant = "default",
+  brand,
 }: LogoProps) => {
   const isSidebar = variant === "sidebar";
+  const name = brand?.name?.trim() || "Rideshare";
 
   return (
     <div
       className={cn(
         className,
-        "flex items-center text-left",
-        isSidebar ? "gap-1.5" : "gap-3",
+        "flex min-w-0 items-center text-left",
+        isSidebar ? "gap-2" : "gap-3",
       )}
     >
-      <LogoIcon
-        className={cn("shrink-0", isSidebar ? "size-5" : "size-8", iconClassName)}
-        color={LOGO_COLOR}
-        suffix="-full"
-      />
-      <div className={cn("flex flex-col justify-center", isSidebar ? "-mt-0.5" : "-mt-1")}>
+      <FleetMark brand={brand} className={cn(isSidebar ? "size-6" : "size-9", iconClassName)} />
+      <div className="flex min-w-0 flex-col justify-center">
         <span
           className={cn(
-            syne.className,
             textClassName,
-            "font-semibold tracking-tight text-foreground",
-            isSidebar ? "text-[15px] leading-none" : "text-xl",
+            "truncate font-semibold tracking-tight text-foreground",
+            isSidebar ? "text-sm leading-tight" : "text-lg leading-tight",
           )}
         >
-          open<span className="font-normal">front</span>
+          {name}
         </span>
         <span
           className={cn(
-            syne.className,
-            "font-bold uppercase text-muted-foreground",
-            isSidebar
-              ? "mt-0.5 text-xs leading-none tracking-[0.08em]"
-              : "text-xs tracking-wider",
+            "truncate text-muted-foreground",
+            isSidebar ? "text-[11px] leading-tight" : "text-xs",
           )}
         >
-          Rideshare
+          Fleet staff
         </span>
       </div>
     </div>
