@@ -3,13 +3,14 @@ import { denyAll } from '@keystone-6/core/access'
 import { integer, json, relationship, select, text, timestamp } from '@keystone-6/core/fields'
 import { lockedOperationalAccess, relationFilter } from '../access'
 import { trackingFields } from './trackingFields'
-import { labels } from './labels'
+import { fleetOperationsMode, labels } from './labels'
 
 export const RideRequest = list({
   ui: { hideCreate: true, hideDelete: true, labelField: 'requestNumber', searchFields: ['requestNumber', 'pickupLabel', 'dropoffLabel'] },
   access: lockedOperationalAccess,
   fields: {
     fleet: relationship({ ...relationFilter('Fleet'), ref: 'Fleet.rides', access: { create: () => false, update: () => false } }), rider: relationship({ ...relationFilter('User'), ref: 'User.requestedRides', access: { create: () => false, update: () => false } }), quote: relationship({ ...relationFilter('RideQuote'), ref: 'RideQuote.request', access: { create: () => false, update: () => false } }),
+    fleetOperationsMode: fleetOperationsMode(),
     requestNumber: text({ isIndexed: 'unique', validation: { isRequired: true } }), status: select({ options: ['requested', 'matching', 'matched', 'cancelled', 'expired'].map(value => ({ label: value, value })), defaultValue: 'requested' }),
     requestedFor: timestamp(), passengerCount: integer({ defaultValue: 1, validation: { min: 1, max: 50 } }), accessibilityNeeds: json({ defaultValue: {} }), riderNotes: text({ ui: { displayMode: 'textarea' } }),
     pickupLabel: text(), dropoffLabel: text(), preciseRouteEncryptedRef: text({ isFilterable: false, isOrderable: false, access: { read: denyAll } }),
@@ -38,6 +39,7 @@ export const Trip = list({
   access: lockedOperationalAccess,
   fields: {
     fleet: relationship({ ...relationFilter('Fleet'), ref: 'Fleet.trips', access: { create: () => false, update: () => false } }), request: relationship({ ...relationFilter('RideRequest'), ref: 'RideRequest.trip', db: { foreignKey: { map: 'request' } }, access: { create: () => false, update: () => false } }), acceptedOffer: relationship({ ...relationFilter('MatchOffer'), ref: 'MatchOffer.acceptedTrip', db: { foreignKey: { map: 'acceptedOffer' } }, access: { create: () => false, update: () => false } }), rider: relationship({ ...relationFilter('User'), ref: 'User.trips', access: { create: () => false, update: () => false } }), driver: relationship({ ...relationFilter('DriverProfile'), ref: 'DriverProfile.trips', access: { create: () => false, update: () => false } }), vehicle: relationship({ ...relationFilter('Vehicle'), ref: 'Vehicle.trips', access: { create: () => false, update: () => false } }),
+    fleetOperationsMode: fleetOperationsMode(),
     confirmationCode: text({ isIndexed: 'unique', validation: { isRequired: true } }), status: select({ options: ['driver_assigned', 'driver_en_route', 'driver_arrived', 'in_progress', 'completed', 'cancelled', 'no_show'].map(value => ({ label: value, value })), defaultValue: 'driver_assigned' }),
     scheduledFor: timestamp(), acceptedAt: timestamp(), enRouteAt: timestamp(), arrivedAt: timestamp(), startedAt: timestamp(), completedAt: timestamp(), cancelledAt: timestamp(),
     pickupLabel: text(), dropoffLabel: text(), bookingSnapshot: json({ defaultValue: {} }), finalFareSnapshot: json(),

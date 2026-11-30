@@ -13,7 +13,7 @@ type Snapshot = { quote?: { currencyCode?: string | null; totalMinor?: number | 
 type RideView = {
   requestId: string; requestNumber: string; status: string; requestedFor: string | null; pickupLabel: string | null; dropoffLabel: string | null; handoffState: string
   fleetBrand: { name?: string } | null
-  trip: { id: string; confirmationCode: string; status: string; bookingSnapshot: Snapshot; finalFareSnapshot: { currencyCode?: string | null; totalMinor?: number | null } | null } | null
+  trip: { id: string; confirmationCode: string; status: string; bookingSnapshot: Snapshot; finalFareSnapshot: { currencyCode?: string | null; totalMinor?: number | null } | null; cancellationFee?: { amountMinor: number; currencyCode: string | null; charged: boolean; pending: boolean } | null } | null
 }
 type Driver = { publicName: string; photoUrl: string | null; rating: number | null; ratingCount: number | null }
 type Card = { enabled: boolean; payable: boolean; status: string | null; amountMinor: number | null; currencyCode: string | null; url: string | null; savedCard: SavedCard | null; failure: string | null }
@@ -52,7 +52,7 @@ export function RidePanel({ requestId, receipt, identity, fleetName, onInfo, onD
   useEffect(() => {
     let active = true
     const controller = new AbortController()
-    gql<{ riderRequestStatus: RideView | null }>(`query RideStatus($id: ID!, $proof: String) { riderRequestStatus(requestId: $id, requestProof: $proof) { requestId requestNumber status requestedFor pickupLabel dropoffLabel handoffState fleetBrand trip { id confirmationCode status bookingSnapshot finalFareSnapshot } } }`, { id: requestId, proof }, { signal: controller.signal, timeoutMs: 9000 })
+    gql<{ riderRequestStatus: RideView | null }>(`query RideStatus($id: ID!, $proof: String) { riderRequestStatus(requestId: $id, requestProof: $proof) { requestId requestNumber status requestedFor pickupLabel dropoffLabel handoffState fleetBrand trip { id confirmationCode status bookingSnapshot finalFareSnapshot cancellationFee { amountMinor currencyCode charged pending } } } }`, { id: requestId, proof }, { signal: controller.signal, timeoutMs: 9000 })
       .then(data => { if (!active) return; setView(data.riderRequestStatus); setFailed(!data.riderRequestStatus) })
       .catch(() => { if (active && !controller.signal.aborted) setFailed(current => current || !view) })
     return () => { active = false; controller.abort() }
@@ -134,7 +134,7 @@ export function RidePanel({ requestId, receipt, identity, fleetName, onInfo, onD
     scheduled: view.trip ? 'Your driver is confirmed for this time.' : `${fleetName} will assign a driver before pickup.`,
     arrived: 'Meet them at the pickup spot.',
     noDriver: 'You weren’t charged. Try requesting again.',
-    cancelled: 'You won’t be charged unless a cancellation fee was shown.',
+    cancelled: cancelledNote(view.trip?.cancellationFee, fleetName),
   }
   const paid = Boolean(card?.enabled && isFarePaid(card.status))
   const canCancelRequest = ['requested', 'matching'].includes(view.status) && (!view.trip || view.trip.status === 'cancelled')
@@ -373,4 +373,13 @@ function Overlay({ label, onClose, children }: { label: string; onClose: () => v
   return <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 fade-in lg:items-center" onPointerDown={event => { if (event.target === event.currentTarget) close.current() }}>
     <div ref={box} role="dialog" aria-modal="true" aria-label={label} className="sheet-in w-full max-w-[460px] rounded-t-[28px] bg-paper p-5 pb-[max(env(safe-area-inset-bottom),20px)] lg:rounded-2xl">{children}</div>
   </div>
+}
+
+/** What the rider owes after cancelling, said once and the same way the fleet's records say it. */
+function cancelledNote(fee: { amountMinor: number; currencyCode: string | null; charged: boolean; pending: boolean } | null | undefined, fleetName: string) {
+  if (!fee) return 'You won’t be charged for this ride.'
+  const amount = new Intl.NumberFormat('en-US', { style: 'currency', currency: fee.currencyCode || 'USD' }).format(fee.amountMinor / 100)
+  if (fee.charged) return `A ${amount} cancellation fee was charged to your saved card.`
+  if (fee.pending) return `A ${amount} cancellation fee is being charged to your saved card.`
+  return `A ${amount} cancellation fee applies because your driver was already assigned. No card was on file, so nothing was charged. ${fleetName} may ask you to pay it.`
 }

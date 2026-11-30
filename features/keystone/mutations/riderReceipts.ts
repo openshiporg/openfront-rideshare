@@ -13,6 +13,7 @@ const requestInclude = {
     acceptedOffer: true,
     events: { orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }], take: 101 },
     payments: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 20 },
+    cancellations: { where: { actorType: 'rider' }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 1, select: { feeMinor: true, currencyCode: true } },
     reviews: { where: { status: 'published' }, orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }], take: 20 },
     driver: { select: { id: true, publicName: true, ...imageSelect('photo') } },
   } },

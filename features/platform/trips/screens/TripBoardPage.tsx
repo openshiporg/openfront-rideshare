@@ -103,7 +103,7 @@ export async function TripBoardPage({ searchParams }: { searchParams?: Promise<T
         </div>
         <TripStageRail status={item.status} className="md:w-60" />
       </div>
-      <TripOperatorActions tripId={item.id} status={item.status} actorId={actorId} acceptedOfferId={item.acceptedOffer?.id} actionsEnabled={actionsEnabled && operationsEnabled(item.fleet?.operationsMode)} operationsOff={!operationsEnabled(item.fleet?.operationsMode)} />
+      <TripOperatorActions tripId={item.id} status={item.status} actorId={actorId} acceptedOfferId={item.acceptedOffer?.id} actionsEnabled={actionsEnabled && operationsEnabled(item.fleetOperationsMode ?? item.fleet?.operationsMode)} operationsOff={!operationsEnabled(item.fleetOperationsMode ?? item.fleet?.operationsMode)} />
       <TripHandoffHistory tripId={item.id} revision={item.updatedAt} />
     </div>}
   />

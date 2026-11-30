@@ -22,7 +22,12 @@ export async function releaseAllElapsedOffers(prisma: PrismaClient, now = new Da
   const rows = await prisma.matchOffer.findMany({ where: { status: 'offered', expiresAt: { lte: now }, reservationReleasedAt: null, request: { is: { fleetId: { not: null } } } }, distinct: ['requestId'], take: 50, select: { request: { select: { fleetId: true } } } })
   let released = 0
   for (const fleetId of [...new Set(rows.map(row => row.request?.fleetId).filter((id): id is string => Boolean(id)))]) {
-    try { released += (await releaseElapsedOffers(prisma, { fleetId })).releasedCount } catch { /* another process is releasing the same offers: the next run sees the result */ }
+    // A write conflict with a driver accepting or another release is retried at once (up to 3 tries), so a run-out
+    // offer is not left holding its driver until the next read happens to come along.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try { released += (await releaseElapsedOffers(prisma, { fleetId })).releasedCount; break }
+      catch (error: any) { if (error?.code !== 'P2034') break }
+    }
   }
   return released
 }

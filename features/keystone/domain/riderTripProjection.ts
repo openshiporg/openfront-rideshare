@@ -33,5 +33,16 @@ export function projectRiderTrip(trip: any) {
     historyTruncated: events.length > 100,
     payments: (trip.payments || []).map((payment: any) => ({ amountMinor: payment.amountMinor, currencyCode: payment.currencyCode, status: payment.status })),
     reviews: projectPublishedReviews(trip.reviews),
+    cancellationFee: riderCancellationFee(trip),
   }
+}
+
+/** The fee the rider owes for cancelling, and whether a charge for it exists. Null when the rider owes none. */
+function riderCancellationFee(trip: any) {
+  const cancellation = Array.isArray(trip.cancellations) ? trip.cancellations[0] : null
+  const amountMinor = Number(cancellation?.feeMinor || 0)
+  if (!cancellation || !(amountMinor > 0)) return null
+  const fees = (trip.payments || []).filter((row: any) => row.purpose === 'cancellation_fee')
+  const charged = fees.some((row: any) => ['authorized', 'captured', 'partially_refunded', 'refunded'].includes(row.status))
+  return { amountMinor, currencyCode: cancellation.currencyCode || null, charged, pending: !charged && fees.some((row: any) => row.status === 'pending') }
 }

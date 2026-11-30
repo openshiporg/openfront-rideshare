@@ -25,6 +25,14 @@ export function recordLabel(resolve: (item: any, context: any) => Promise<string
   })
 }
 
+/** The row's fleet dispatch setting (off, manual or auto), readable by anyone who may read the ride or trip itself.
+ * The Fleet list is owner-only, so dispatchers and other staff read the setting through the row they work on. */
+export const fleetOperationsMode = () => virtual({
+  field: graphql.field({ type: graphql.String, resolve: async (item: any, _args: unknown, context: any) =>
+    typeof item.fleetId === 'string' ? (await context.prisma.fleet.findUnique({ where: { id: item.fleetId }, select: { operationsMode: true } }))?.operationsMode || null : null }),
+  ui: { listView: { fieldMode: 'hidden' }, itemView: { fieldMode: 'hidden' }, createView: { fieldMode: 'hidden' } },
+})
+
 export const labels = {
   fareSummary: virtual({
     field: graphql.field({ type: graphql.String, resolve: (item: any) => {

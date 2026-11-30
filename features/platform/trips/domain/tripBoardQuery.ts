@@ -12,7 +12,7 @@ export const tripBoardQuery = `query Trips($where: TripWhereInput!, $take: Int!,
     driver { publicName }
     vehicle { label plateMasked }
     updatedAt
-    fleet { id operationsMode }
+    fleet { id operationsMode } fleetOperationsMode
   }
   tripsCount(where: $where)
 }`

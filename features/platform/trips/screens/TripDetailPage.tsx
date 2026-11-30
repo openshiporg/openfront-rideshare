@@ -20,7 +20,7 @@ const TRIP_QUERY = `query TripDetail($id: ID!) {
   trip(where: { id: $id }) {
     id confirmationCode status scheduledFor acceptedAt enRouteAt arrivedAt startedAt completedAt cancelledAt pickupLabel dropoffLabel bookingSnapshot updatedAt
     acceptedOffer { id }
-    fleet { id name currencyCode operationsMode }
+    fleet { id name currencyCode operationsMode } fleetOperationsMode
     request { id requestNumber passengerCount status }
     rider { id name email }
     driver { id publicName }
@@ -53,7 +53,8 @@ export async function TripDetailPage({ params }: { params: Promise<{ id: string 
   const quote = trip?.bookingSnapshot?.quote || {}
   const totalMinor = typeof (quote.totalMinor ?? quote.fare?.totalMinor) === 'number' ? (quote.totalMinor ?? quote.fare.totalMinor) : null
   const currency = quote.currencyCode || quote.fare?.currencyCode || trip?.fleet?.currencyCode || 'USD'
-  const open = trip ? operationsEnabled(trip.fleet?.operationsMode) : false
+  const open = trip ? operationsEnabled(trip.fleetOperationsMode ?? trip.fleet?.operationsMode) : false
+  const unchargedFee = trip?.cancellations?.find((row: any) => row.feeMinor > 0) || null
   const payable = trip && ['driver_assigned', 'driver_en_route', 'driver_arrived', 'in_progress', 'completed'].includes(trip.status)
   return <>
     <PageBreadcrumbs items={[{ type: 'link', label: 'Dashboard', href: '' }, { type: 'link', label: 'Trips', href: '/platform/trips' }, { type: 'page', label: trip?.confirmationCode || 'Trip' }]} />
@@ -96,7 +97,7 @@ export async function TripDetailPage({ params }: { params: Promise<{ id: string 
               </div>
               {payment.refunds.length > 0 && <ul className="divide-y rounded-[4px] border">{payment.refunds.map((refund: any) => <li key={refund.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"><StatusTitle as="span" tone={statusTone(refund.status === 'succeeded' ? 'completed' : refund.status === 'failed' ? 'failed' : 'pending')} status={statusLabel(refund.status === 'succeeded' ? 'refunded' : refund.status)} className="tabular-nums">Refund {money(refund.amountMinor, refund.currencyCode)}</StatusTitle><span className="flex items-center gap-2 text-xs text-muted-foreground">{refund.reason}{manual && ['requested', 'processing'].includes(refund.status) && <ConfirmRefundTrack refundId={refund.id} />}</span></li>)}</ul>}
             </li>
-          })}</ul> : <PlatformEmpty>{payable ? 'No charge recorded' : 'Payments start once a driver is assigned'}</PlatformEmpty>}
+          })}</ul> : <PlatformEmpty>{payable ? 'No charge recorded' : unchargedFee ? `No charge recorded. The ${money(unchargedFee.feeMinor, unchargedFee.currencyCode)} cancellation fee was not charged because the rider had no saved card; Finance shows it as outstanding.` : trip.status === 'cancelled' || trip.status === 'no_show' ? 'No charge recorded. Nothing is owed for this ride.' : 'Payments start once a driver is assigned'}</PlatformEmpty>}
         </PlatformSection>
 
         <div className="grid gap-8 lg:grid-cols-2">

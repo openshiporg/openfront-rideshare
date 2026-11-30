@@ -55,6 +55,8 @@ const osrmGate = gate(1_000, 2_500)
 
 /** Too many searches queued for the open service right now; the rider's next keystroke asks again. */
 export class PlacesBusy extends Error {}
+/** The open place service did not answer in time or answered with an error: not the same as "no such place". */
+export class PlacesUnavailable extends Error {}
 
 export function validPoint(value: unknown): LngLat | null {
   const pair = Array.isArray(value) ? value : value && typeof value === 'object' ? [(value as any).lon ?? (value as any).lng, (value as any).lat] : null
@@ -79,9 +81,11 @@ async function photon(path: string, params: URLSearchParams, typed?: string) {
   const cached = placeCache.get(key)
   if (cached) return cached
   if (!(await photonGate())) throw new PlacesBusy()
-  try {
-    const response = await fetch(`${photonBase()}${path}?${params}`, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' }, signal: AbortSignal.timeout(5_000) })
-    if (!response.ok) return []
+  // The public service sometimes takes 7-12 s. The rider waits up to 12 s; an answer that lands later is
+  // still cached, so the rider's next keystroke or retry gets it at once.
+  const lookup = (async () => {
+    const response = await fetch(`${photonBase()}${path}?${params}`, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' }, signal: AbortSignal.timeout(25_000) })
+    if (!response.ok) throw new PlacesUnavailable(`Place search answered ${response.status}`)
     const payload = await response.json()
     const seen = new Set<string>()
     const places = (Array.isArray(payload?.features) ? payload.features : []).map((feature: any) => placeFrom(feature, typed)).filter((place: Place | null): place is Place => {
@@ -91,7 +95,13 @@ async function photon(path: string, params: URLSearchParams, typed?: string) {
     const unique = dedupeNearby(places as Place[])
     placeCache.set(key, unique)
     return unique
-  } catch { return [] as Place[] }
+  })()
+  lookup.catch(() => { /* reported to the caller below, or late and unwanted */ })
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const wait = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new PlacesUnavailable('Place search timed out')), 12_000) })
+  try { return await Promise.race([lookup, wait]) }
+  catch (error) { throw error instanceof PlacesUnavailable ? error : new PlacesUnavailable(error instanceof Error ? error.message : 'Place search failed') }
+  finally { clearTimeout(timer) }
 }
 
 /** Places matching what the rider typed, nearest to `near` first; `within` (degrees) keeps results around it. */

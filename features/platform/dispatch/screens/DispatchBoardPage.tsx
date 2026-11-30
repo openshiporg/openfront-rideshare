@@ -113,7 +113,7 @@ export async function DispatchBoardPage({ searchParams }: { searchParams?: Promi
           {liveOffers(item.matchOffers) ? <span className="tabular-nums">{liveOffers(item.matchOffers)} live {liveOffers(item.matchOffers) === 1 ? 'offer' : 'offers'}</span> : null}
         </p>
       </div>
-      <DispatchOfferControl request={item} actorId={actorId} actionsEnabled={actionsEnabled && operationsEnabled(item.fleet?.operationsMode)} operationsOff={!operationsEnabled(item.fleet?.operationsMode)} />
+      <DispatchOfferControl request={item} actorId={actorId} actionsEnabled={actionsEnabled && operationsEnabled(item.fleetOperationsMode ?? item.fleet?.operationsMode)} operationsOff={!operationsEnabled(item.fleetOperationsMode ?? item.fleet?.operationsMode)} />
     </div>}
   />
 }

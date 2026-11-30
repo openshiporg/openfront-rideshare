@@ -257,7 +257,8 @@ h3.tiptap-heading + h2.tiptap-heading {
    In the base layer, so a link that sets its own display or size with a utility class keeps it. */
 @layer base {
   @media (max-width: 767px) {
-    main a:not([data-slot="button"]) {
+    /* Only links that sit in a line of text; card and row links (block, flex or grid) keep their layout. */
+    main a:not([data-slot="button"]):not(.block):not(.flex):not(.grid):not(.rounded-xl):not([data-card]) {
       display: inline-flex;
       align-items: center;
       min-height: 44px;

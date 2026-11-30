@@ -2427,6 +2427,7 @@ type RideRequest {
   fleet: Fleet
   rider: User
   quote: RideQuote
+  fleetOperationsMode: String
   requestNumber: String
   status: String
   requestedFor: DateTime
@@ -2720,6 +2721,7 @@ type Trip {
   rider: User
   driver: DriverProfile
   vehicle: Vehicle
+  fleetOperationsMode: String
   confirmationCode: String
   status: String
   scheduledFor: DateTime
@@ -4943,6 +4945,7 @@ type Query {
   publicRideshareRequest(requestId: ID!, requestProof: String!): PublicRideshareRequest
   myDriverWorkspace(offersCursor: String, tripsCursor: String): DriverWorkspace!
   myRideshareTrips: [RiderTripSummary!]!
+  myTripRating(tripId: ID!): Int
   safetyQueueScope: Boolean!
   financeQueueScope: Boolean!
   rideshareCapabilities: JSON!
@@ -5237,6 +5240,7 @@ type PublicRequestTrip {
   events: [PublicTripEvent!]!
   payments: [PublicTripPayment!]!
   reviews: [PublicTripReview!]!
+  cancellationFee: PublicCancellationFee
 }
 
 type PublicRideshareRequest {
@@ -5319,6 +5323,13 @@ type RiderCardSetupResult {
   card: SavedCard
 }
 
+type PublicCancellationFee {
+  amountMinor: Int!
+  currencyCode: String
+  charged: Boolean!
+  pending: Boolean!
+}
+
 type PublicTripPayment {
   amountMinor: Int
   currencyCode: String
@@ -5362,6 +5373,7 @@ type PublicRideshareTrip {
   events: [PublicTripEvent!]!
   payments: [PublicTripPayment!]!
   reviews: [PublicTripReview!]!
+  cancellationFee: PublicCancellationFee
 }
 
 type DriverWorkspaceDriver {

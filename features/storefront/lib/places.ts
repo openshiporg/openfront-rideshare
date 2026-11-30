@@ -11,7 +11,10 @@ export async function searchPlaces(query: string, near: LngLat | null, signal?: 
   if (q.length < 2) return []
   const key = `${q.toLowerCase()}|${near?.map(n => n.toFixed(2)).join(',') || ''}`
   if (cache.has(key)) return cache.get(key)!
-  const response = await fetch(`/api/places?q=${encodeURIComponent(q)}${near ? `&near=${near.join(',')}` : ''}`, { signal })
+  const url = `/api/places?q=${encodeURIComponent(q)}${near ? `&near=${near.join(',')}` : ''}`
+  // One more try when the place service was slow or busy; the server keeps a late answer, so the second try is often instant.
+  let response = await fetch(url, { signal })
+  if (!response.ok && [502, 503, 504].includes(response.status)) response = await fetch(url, { signal })
   if (!response.ok) throw new Error('Search unavailable')
   const places = ((await response.json())?.places || []).filter(isPlace).map(({ label, name, detail, point }: Place) => ({ label, name, detail: detail || '', point }))
   cache.set(key, places)

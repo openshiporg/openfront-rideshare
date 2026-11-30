@@ -13,7 +13,7 @@ import { createOperatorRide } from './operatorBooking'
 import { cancelRide, cancelRideRequest, openSupportCase, recordTripLocation, reportSafetyIncident, sendTripMessage, submitTripReview, tripCancellationPreview, riderRequestCancellationPreview } from './tripOperations'
 import { initiateTripPayment, requestTripRefund } from './finance'
 import { confirmTripCardPayment, startTripCardPayment, tripCardPayment } from './cardPayments'
-import { refreshRideshareClocks } from './maintenance'
+import { refreshRideshareClocks, runMaintenance } from './maintenance'
 import { autoDispatchAfter, chargeAfterCancel, chargeAfterTransition, dispatchOnDriverRead, dispatchOnPoll } from './paymentTriggers'
 import { confirmRiderCardSetup, removeRiderCard, retryTripCharge, riderSavedCard, startRiderCardSetup } from './savedCards'
 import { reportDriverLocation } from './autoDispatch'
@@ -44,7 +44,7 @@ export const typeDefs = graphql`
     type RideRequestReceipt { requestId: ID!, requestNumber: String!, status: String!, requestProof: String!, replayed: Boolean! }
     type RideIntentResolution { kind: String!, quoteId: ID!, receipt: RideRequestReceipt }
     type RideRequestCancellation { requestId: ID!, status: String!, replayed: Boolean!, alreadyCancelled: Boolean! }
-    type PublicRequestTrip { fleetBrand: JSON, id: ID!, historyTruncated: Boolean!, confirmationCode: String!, status: String!, scheduledFor: DateTime, acceptedAt: DateTime, enRouteAt: DateTime, arrivedAt: DateTime, startedAt: DateTime, completedAt: DateTime, cancelledAt: DateTime, pickupLabel: String, dropoffLabel: String, bookingSnapshot: JSON!, finalFareSnapshot: JSON, events: [PublicTripEvent!]!, payments: [PublicTripPayment!]!, reviews: [PublicTripReview!]! }
+    type PublicRequestTrip { fleetBrand: JSON, id: ID!, historyTruncated: Boolean!, confirmationCode: String!, status: String!, scheduledFor: DateTime, acceptedAt: DateTime, enRouteAt: DateTime, arrivedAt: DateTime, startedAt: DateTime, completedAt: DateTime, cancelledAt: DateTime, pickupLabel: String, dropoffLabel: String, bookingSnapshot: JSON!, finalFareSnapshot: JSON, events: [PublicTripEvent!]!, payments: [PublicTripPayment!]!, reviews: [PublicTripReview!]!, cancellationFee: PublicCancellationFee }
     type PublicRideshareRequest { fleetBrand: JSON, requestId: ID!, requestNumber: String!, status: String!, requestedFor: DateTime, pickupLabel: String, dropoffLabel: String, createdAt: DateTime!, handoffState: String!, trip: PublicRequestTrip }
     type RiderRequestHistory { items: [PublicRideshareRequest!]!, nextCursor: ID }
     type OperatorTripHandoff { available: Boolean!, tripId: ID!, status: String!, requestId: ID, requestNumber: String, requestStatus: String, acceptedOfferId: ID, historyTruncated: Boolean!, events: [PublicTripEvent!]!, nextCursor: String }
@@ -55,10 +55,11 @@ export const typeDefs = graphql`
     type SavedCard { brand: String!, last4: String!, expMonth: Int, expYear: Int }
     type RiderSavedCard { enabled: Boolean!, card: SavedCard }
     type RiderCardSetupResult { saved: Boolean!, card: SavedCard }
+    type PublicCancellationFee { amountMinor: Int!, currencyCode: String, charged: Boolean!, pending: Boolean! }
     type PublicTripPayment { amountMinor: Int, currencyCode: String, status: String }
     type PublicTripDriver { publicName: String!, photoUrl: String, rating: Float, ratingCount: Int }
     type PublicTripReview { direction: String, rating: Int, body: String, status: String, submittedAt: DateTime }
-    type PublicRideshareTrip { driver: PublicTripDriver, requestId: ID!, fleetBrand: JSON, id: ID!, historyTruncated: Boolean!, confirmationCode: String!, status: String!, scheduledFor: DateTime, acceptedAt: DateTime, enRouteAt: DateTime, arrivedAt: DateTime, startedAt: DateTime, completedAt: DateTime, cancelledAt: DateTime, pickupLabel: String, dropoffLabel: String, bookingSnapshot: JSON!, finalFareSnapshot: JSON, events: [PublicTripEvent!]!, payments: [PublicTripPayment!]!, reviews: [PublicTripReview!]! }
+    type PublicRideshareTrip { driver: PublicTripDriver, requestId: ID!, fleetBrand: JSON, id: ID!, historyTruncated: Boolean!, confirmationCode: String!, status: String!, scheduledFor: DateTime, acceptedAt: DateTime, enRouteAt: DateTime, arrivedAt: DateTime, startedAt: DateTime, completedAt: DateTime, cancelledAt: DateTime, pickupLabel: String, dropoffLabel: String, bookingSnapshot: JSON!, finalFareSnapshot: JSON, events: [PublicTripEvent!]!, payments: [PublicTripPayment!]!, reviews: [PublicTripReview!]!, cancellationFee: PublicCancellationFee }
     type DriverWorkspaceDriver { id: ID!, publicName: String!, status: String, dispatchStatus: String }
     type DriverWorkspaceRequest { id: ID!, requestNumber: String!, requestedFor: DateTime, passengerCount: Int, pickupLabel: String, dropoffLabel: String }
     type DriverWorkspaceVehicle { id: ID!, label: String!, make: String, model: String, color: String, plateMasked: String }
@@ -158,7 +159,9 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
       redirectToInit, marketplaceRideshareServices, marketplaceRideshareService, marketplaceRideshareServiceAreas, marketplaceRidesharePopularPlaces, marketplaceRideshareEstimates, publicRideshareTrip, publicRideshareRequest, myDriverWorkspace: dispatchOnDriverRead(myDriverWorkspace), myRideshareTrips, riderRequestStatus: dispatchOnPoll(riderRequestStatus), myRideshareRequests, operatorTripHandoff,
       safetyQueueScope: (_root, _args, context) => hasAnyFleetScope(context, context.session, 'safety'),
       financeQueueScope: (_root, _args, context) => hasAnyFleetScope(context, context.session, 'finance'),
-      rideshareCapabilities: async (_root, _args, context) => ({
+      // Every staff page load reads capabilities, so it also moves the fleet's clocks on (run-out offers released,
+      // unserved requests expired), throttled and fire-and-forget, like the rider poll and the driver workspace read.
+      rideshareCapabilities: async (_root, _args, context) => (humanSessionId(context.session) && runMaintenance(context.prisma), {
         ...Object.fromEntries(await Promise.all((['operations', 'drivers', 'finance', 'safety', 'fleetAdmin'] as const).map(async capability => [capability, await hasAnyFleetScope(context, context.session, capability)]))),
         driver: Boolean(humanSessionId(context.session)) && Boolean(await context.prisma.driverProfile.findFirst({ where: { userId: humanSessionId(context.session)! }, select: { id: true } })),
       }),
