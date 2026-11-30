@@ -21,7 +21,7 @@ export function QueuePagination({ label, noun, page, total, pageCount, maxPage, 
   const recoveryPage = staleReason === 'page_out_of_range' ? Math.max(1, reachablePageCount) : page
   // An empty queue already says so; no "0 requests" footer under it.
   if (!total && !staleReason) return null
-  const link = 'inline-flex h-9 items-center gap-1 rounded-[4px] border bg-background px-3 text-sm font-medium transition-colors hover:bg-muted'
+  const link = 'inline-flex h-11 md:h-9 items-center gap-1 rounded-[4px] border bg-background px-3 text-sm font-medium transition-colors hover:bg-muted'
   return <section aria-label={label} className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
     {staleReason
       ? <p role="status" className="text-amber-700 dark:text-amber-300">{staleReason === 'page_out_of_range' ? `Page ${page} no longer exists; this queue ends at page ${pageCount}.` : 'The queue changed while loading.'} <Link className="font-medium underline underline-offset-4" href={hrefFor(recoveryPage)}>{staleReason === 'page_out_of_range' ? 'Open last page' : 'Reload'}</Link></p>

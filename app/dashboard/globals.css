@@ -220,6 +220,9 @@ h3.tiptap-heading + h2.tiptap-heading {
     display: inline-flex;
     align-items: center;
   }
+  main table a {
+    min-width: 44px;
+  }
   /* Checkboxes, switches and radios keep their drawn size but get a 44px touch area around them. */
   [role="checkbox"],
   [role="switch"],
