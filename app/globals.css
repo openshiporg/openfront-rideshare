@@ -237,8 +237,8 @@ html:has(.rider.fixed) { overflow: hidden; overscroll-behavior: none; }
 .rider .sheet-size { transition: max-height 260ms cubic-bezier(0.23, 1, 0.32, 1); }
 @media (prefers-reduced-motion: reduce) { .rider .sheet-size { transition: none; } }
 
-/* The map credit button is a full-size tap target on phones. */
-@media (max-width: 1023px) {
+/* The map credit button is a full-size tap target (compact credit box: phones and narrow windows). */
+@media all {
   .rider-map .maplibregl-ctrl-attrib.maplibregl-compact { min-height: 44px; min-width: 44px; border-radius: 22px !important; margin: 0 0 8px 8px; padding: 12px 10px 12px 46px; }
   .rider-map .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button { width: 44px; height: 44px; left: 0; right: auto; top: 0; background-position: center; background-repeat: no-repeat; background-size: 24px; border-radius: 22px; }
 }
@@ -266,6 +266,12 @@ html:has(.rider.fixed) { overflow: hidden; overscroll-behavior: none; }
     --color-on-tide: #06211d;
     --color-tide-mute: #24332f;
     --color-on-mute: #8fa19a;
+    /* The map's own controls read the shared --background/--border variables through a layered !important
+       rule, so the night colours are set on those variables, not on the control. */
+    --background: #18241f;
+    --foreground: #eaf1ee;
+    --muted-foreground: #b6c4be;
+    --border: #283833;
   }
   body:has(.rider) { background: #0a1211; }
   .rider ::selection { color: #06211d; }

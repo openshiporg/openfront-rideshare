@@ -223,6 +223,15 @@ h3.tiptap-heading + h2.tiptap-heading {
   main table a {
     min-width: 44px;
   }
+  /* Native checkboxes in staff forms: bigger box, and the label around it is the 44px touch area. */
+  main input[type="checkbox"],
+  [role="dialog"] input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+  }
+  label:has(> input[type="checkbox"]) {
+    min-height: 44px;
+  }
   /* Checkboxes, switches and radios keep their drawn size but get a 44px touch area around them. */
   [role="checkbox"],
   [role="switch"],
@@ -241,5 +250,18 @@ h3.tiptap-heading + h2.tiptap-heading {
     width: 44px;
     height: 44px;
     transform: translate(-50%, -50%);
+  }
+}
+
+/* Phones: links inside staff pages (trip codes, driver names in cards and lists) are 44px to the touch too.
+   In the base layer, so a link that sets its own display or size with a utility class keeps it. */
+@layer base {
+  @media (max-width: 767px) {
+    main a:not([data-slot="button"]) {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      min-width: 44px;
+    }
   }
 }

@@ -81,6 +81,7 @@ export const typeDefs = graphql`
       publicRideshareRequest(requestId: ID!, requestProof: String!): PublicRideshareRequest
       myDriverWorkspace(offersCursor: String, tripsCursor: String): DriverWorkspace!
       myRideshareTrips: [RiderTripSummary!]!
+      myTripRating(tripId: ID!): Int
       safetyQueueScope: Boolean!
       financeQueueScope: Boolean!
       rideshareCapabilities: JSON!
@@ -161,6 +162,13 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
         ...Object.fromEntries(await Promise.all((['operations', 'drivers', 'finance', 'safety', 'fleetAdmin'] as const).map(async capability => [capability, await hasAnyFleetScope(context, context.session, capability)]))),
         driver: Boolean(humanSessionId(context.session)) && Boolean(await context.prisma.driverProfile.findFirst({ where: { userId: humanSessionId(context.session)! }, select: { id: true } })),
       }),
+      // The signed-in person's own rating for a trip (any review status), so a reopened receipt shows "Thanks for rating" instead of asking again.
+      myTripRating: async (_root: unknown, args: { tripId: string }, context: any) => {
+        const actorId = humanSessionId(context.session)
+        if (!actorId || typeof args.tripId !== 'string' || !args.tripId) return null
+        const review = await context.prisma.review.findFirst({ where: { tripId: args.tripId, authorId: actorId }, orderBy: { createdAt: 'asc' }, select: { rating: true } })
+        return typeof review?.rating === 'number' ? review.rating : null
+      },
       driverEarningsReport,
       tripCardPayment, riderSavedCard, tripCancellationPreview, riderRequestCancellationPreview, riderTripHistory, fleetBranding, dispatchCandidatePage,
       dispatchQueueScope: (_root, _args, context) => hasAnyFleetScope(context, context.session, 'operations'),

@@ -268,6 +268,14 @@ function MessageButton({ tripId }: { tripId: string }) {
 function RateRide({ tripId, signedIn, driverName }: { tripId: string; signedIn: boolean; driverName: string | null }) {
   const [rating, setRating] = useState(0)
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
+  useEffect(() => {
+    if (!signedIn) return
+    let active = true
+    gql<{ myTripRating: number | null }>('query MyTripRating($tripId: ID!) { myTripRating(tripId: $tripId) }', { tripId })
+      .then(data => { if (active && typeof data?.myTripRating === 'number') { setRating(data.myTripRating); setState('sent') } })
+      .catch(() => {})
+    return () => { active = false }
+  }, [signedIn, tripId])
   if (!signedIn) return <p className="mt-4 text-[14px] text-ink-2"><Link href="/account/signin" className="font-semibold text-ink underline underline-offset-2">Sign in</Link> to rate this ride.</p>
   async function send(value: number) {
     setRating(value); setState('sending')

@@ -4,7 +4,7 @@ import { getPublicFleet, type PublicFleet } from '../lib/publicFleet'
 
 const h2 = 'display mt-7 text-[19px] font-bold leading-6 tracking-[-0.01em]'
 const p = 'mt-2 text-[16px] leading-6 text-ink-2'
-const link = 'font-semibold text-ink underline underline-offset-2'
+const link = 'inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-2'
 
 function Contact({ fleet }: { fleet: PublicFleet | null }) {
   if (!fleet || (!fleet.supportEmail && !fleet.supportPhone)) return <p className={p}>Contact details for this fleet are not published yet.</p>

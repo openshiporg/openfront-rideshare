@@ -5,7 +5,7 @@ import { SetupSheet, TransitionTrack } from '@/features/platform/components/Setu
 import { ops } from '@/features/platform/setup/setupMutations'
 
 export const ROLE_OPTIONS = [
-  { value: 'owner', label: 'Owner' }, { value: 'dispatcher', label: 'Dispatcher' }, { value: 'support', label: 'Support' }, { value: 'finance', label: 'Finance' }, { value: 'viewer', label: 'Viewer' },
+  { value: 'owner', label: 'Owner' }, { value: 'dispatcher', label: 'Dispatcher' }, { value: 'support', label: 'Support' }, { value: 'finance', label: 'Finance' }, { value: 'viewer', label: 'Viewer (overview only)' },
 ]
 
 export function AddMemberSheet({ fleetId }: { fleetId: string }) {

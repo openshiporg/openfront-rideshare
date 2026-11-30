@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { gql, REQUEST_FIELDS, whoAmI, type RequestView } from '../lib/api'
 import { dayAndTime, shortPlace } from '../lib/format'
 import { rideStage, type RideStage } from '../domain/riderFlow'
-import { parseRiderReceipt, receiptStorageKey, riderStatusHref, type RiderReceipt } from '../domain/riderReceiptStorage'
+import { archiveReceipt, parseRiderReceipt, receiptStorageKey, riderStatusHref, type RiderReceipt } from '../domain/riderReceiptStorage'
 import { RiderPage } from '../components/RiderPage'
 import { ButtonLink, Button, Icon, Spinner } from '../components/ui'
 
@@ -19,7 +19,25 @@ export default function RiderRides() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
   const [failed, setFailed] = useState(false)
   const [guest, setGuest] = useState<RiderReceipt | null>(null)
-  useEffect(() => { try { setGuest(parseRiderReceipt(sessionStorage.getItem(receiptStorageKey))) } catch { /* none */ } }, [])
+  // The ride this tab last booked. It shows as "Current ride" only while it is still under way; once it has
+  // finished, been cancelled or found no driver it is cleared here and lives on in the list below.
+  useEffect(() => {
+    let active = true
+    let stored: RiderReceipt | null = null
+    try { stored = parseRiderReceipt(sessionStorage.getItem(receiptStorageKey)) } catch { /* none */ }
+    if (!stored) return
+    const receipt = stored
+    gql<{ riderRequestStatus: RequestView | null }>(`query CurrentRide($id: ID!, $proof: String) { riderRequestStatus(requestId: $id, requestProof: $proof) { ${REQUEST_FIELDS} } }`, { id: receipt.requestId, proof: receipt.requestProof || null })
+      .then(data => {
+        if (!active) return
+        const view = data.riderRequestStatus
+        const stage = view ? rideStage(view.status, view.trip?.status, view.handoffState, view.requestedFor) : 'unknown'
+        if (view && ['finding', 'reassigning', 'scheduled', 'assigned', 'arrived', 'onTrip'].includes(stage)) setGuest(receipt)
+        else if (view) { try { archiveReceipt(sessionStorage, receipt); sessionStorage.removeItem(receiptStorageKey) } catch { /* keep it: the archive copy could not be written */ } }
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
   useEffect(() => {
     let active = true
     setFailed(false)
