@@ -101,6 +101,6 @@ export default function RiderAccount({ register = false }: { register?: boolean 
       </form>}
     {signupOpen && <p className="mt-5 text-center text-[15px] text-ink-2">{register ? 'Already have an account? ' : 'New here? '}<Link href={register ? '/account/signin' : '/account/signup'} className="inline-flex min-h-11 min-w-11 items-center justify-center font-semibold text-ink underline underline-offset-2">{register ? 'Sign in' : 'Create an account'}</Link></p>}
     <ButtonLink href="/" tone="secondary" className="mt-4 w-full">Continue as guest</ButtonLink>
-    <p className="mt-4 text-center text-[14px] text-ink-2">{register ? 'By creating an account you agree to the ' : 'See the '}<Link href="/terms" className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-2">Terms</Link> and <Link href="/privacy" className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-2">Privacy</Link> pages.</p>
+    <p className="mt-4 text-center text-[14px] text-ink-2">{register ? 'By creating an account you agree to the ' : 'See the '}<Link href="/terms" className="inline-flex min-h-11 min-w-11 items-center justify-center font-semibold text-ink underline underline-offset-2">Terms</Link> and <Link href="/privacy" className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-2">Privacy</Link> pages.</p>
   </RiderPage>
 }

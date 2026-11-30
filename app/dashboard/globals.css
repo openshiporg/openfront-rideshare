@@ -206,4 +206,37 @@ h3.tiptap-heading + h2.tiptap-heading {
     min-height: 44px;
     min-width: 44px;
   }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  select,
+  [data-sidebar="menu-button"],
+  [data-sidebar="menu-sub-button"],
+  nav[aria-label="breadcrumb"] a,
+  main table a,
+  main a[href*="/dashboard/"]:not([data-slot="button"]) {
+    min-height: 44px;
+  }
+  nav[aria-label="breadcrumb"] a,
+  main table a {
+    display: inline-flex;
+    align-items: center;
+  }
+  /* Checkboxes, switches and radios keep their drawn size but get a 44px touch area around them. */
+  [role="checkbox"],
+  [role="switch"],
+  [role="radio"],
+  input[type="checkbox"],
+  input[type="radio"] {
+    position: relative;
+  }
+  [role="checkbox"]::after,
+  [role="switch"]::after,
+  [role="radio"]::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
 }
