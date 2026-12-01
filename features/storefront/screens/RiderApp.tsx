@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { gql, QUOTE_FIELDS, SERVICE_FIELDS, whoAmI, type Estimates, type Identity, type LngLat, type Place, type Quote, type Service } from '../lib/api'
+import { gql, QUOTE_FIELDS, REQUEST_FIELDS, SERVICE_FIELDS, whoAmI, type Estimates, type RequestView, type Identity, type LngLat, type Place, type Quote, type Service } from '../lib/api'
 import { cityPoint, drivingRoute, locate, placeAt, rememberPlace, useRecentPlaces, type RoutePath } from '../lib/places'
 import { clock, dayAndTime, formatMoney, minutes, shortPlace } from '../lib/format'
 import { vehicleArt } from '@/features/lib/vehicles'
-import { defaultServiceId, initialFlow, riderFlow } from '../domain/riderFlow'
+import { defaultServiceId, initialFlow, rideStage, riderFlow } from '../domain/riderFlow'
 import { archiveReceipt, parsePendingRequest, parseRiderReceipt, pendingRequestStorageKey, persistPendingRequest, receiptFromFragment, receiptStorageKey, storedReceipt, type RiderReceipt } from '../domain/riderReceiptStorage'
 import { isQuoteResponse } from '../domain/quoteResponse'
 import type { QuoteBinding } from '../domain/quoteBinding'
@@ -56,7 +56,18 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
     gql<{ marketplaceRideshareServices: Service[] }>(`query RiderServices { marketplaceRideshareServices(limit: 12) { ${SERVICE_FIELDS} } }`)
       .then(data => { if (active) setServices(data.marketplaceRideshareServices || []) })
       .catch(() => { if (active) { setServices([]); setServicesError(true) } })
-    whoAmI().then(found => { if (active) setIdentity(found) }).catch(() => {}).finally(() => { if (active) setIdentityKnown(true) })
+    whoAmI().then(async found => {
+      if (!active) return
+      setIdentity(found)
+      // A signed-in rider who comes back in a new tab (the ride's tab was closed) is shown the ride still under way.
+      if (!found || initialRide) return
+      let hasLocal = false
+      try { hasLocal = Boolean(sessionStorage.getItem(receiptStorageKey) || sessionStorage.getItem(pendingRequestStorageKey)) } catch { /* no storage */ }
+      if (hasLocal) return
+      const data = await gql<{ myRideshareRequests: { items: RequestView[] } }>(`query OpenRide { myRideshareRequests { items { ${REQUEST_FIELDS} } } }`).catch(() => null)
+      const open = data?.myRideshareRequests.items.find(item => ['finding', 'reassigning', 'assigned', 'arrived', 'onTrip'].includes(rideStage(item.status, item.trip?.status, item.handoffState, item.requestedFor)))
+      if (active && open) dispatch({ type: 'resume', receipt: null, requestId: open.requestId, tripCode: open.trip?.confirmationCode || null })
+    }).catch(() => {}).finally(() => { if (active) setIdentityKnown(true) })
     try {
       const emailed = receiptFromFragment(window.location.hash)
       if (emailed) {

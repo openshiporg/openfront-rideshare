@@ -103,6 +103,13 @@ async function advance(prisma: PrismaClient, requestId: string) {
       if (error instanceof Error && /already has a live offer|not matchable|Dispatch reservation changed/.test(error.message)) return { offered: false, reason: 'live_offer' as const }
     }
   }
+  // Every driver able to take it has now missed it the maximum number of times and nobody else is free: the fleet stops
+  // looking and the rider is told no driver was available (no fee; nothing was assigned). Compare-and-set, so a driver
+  // accepting at this moment or an operator's offer wins.
+  if (!candidates.length && [...offersTo.values()].some(seen => !seen.declined && seen.count >= MAX_OFFERS_PER_DRIVER)) {
+    const ended = await prisma.rideRequest.updateMany({ where: { id: requestId, status: { in: ['requested', 'matching'] }, requestedFor: null, trip: { is: null }, matchOffers: { none: { status: { in: ['offered', 'accepted'] } } } }, data: { status: 'expired' } })
+    if (ended.count) return { offered: false, reason: 'gave_up' as const }
+  }
   return { offered: false, reason: candidates.length ? 'all_busy' as const : 'no_driver' as const }
 }
 
