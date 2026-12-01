@@ -33,6 +33,13 @@ export const fleetOperationsMode = () => virtual({
   ui: { listView: { fieldMode: 'hidden' }, itemView: { fieldMode: 'hidden' }, createView: { fieldMode: 'hidden' } },
 })
 
+/** The ride code (TRIP-…) of a payment's trip, for staff who may read the payment but not the Trip list (finance). */
+export const paymentTripCode = () => virtual({
+  field: graphql.field({ type: graphql.String, resolve: async (item: any, _args: unknown, context: any) =>
+    typeof item.tripId === 'string' ? (await context.prisma.trip.findUnique({ where: { id: item.tripId }, select: { confirmationCode: true } }))?.confirmationCode || null : null }),
+  ui: { listView: { fieldMode: 'hidden' }, itemView: { fieldMode: 'hidden' }, createView: { fieldMode: 'hidden' } },
+})
+
 export const labels = {
   fareSummary: virtual({
     field: graphql.field({ type: graphql.String, resolve: (item: any) => {

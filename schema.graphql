@@ -3840,6 +3840,7 @@ input PayoutRelateToManyForCreateInput {
 type Payment {
   id: ID!
   label: String
+  tripCode: String
   trip: Trip
   provider: PaymentProvider
   amountMinor: Int

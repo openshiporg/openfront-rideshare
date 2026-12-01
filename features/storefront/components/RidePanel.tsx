@@ -344,7 +344,7 @@ function CancelConfirm({ requestId, proof, tripId, requestCancellable, onClose, 
   const fee = preview?.kind === 'trip' && preview.feeMinor > 0 ? formatMoney(preview.feeMinor, preview.currencyCode) : null
   return <Overlay label="Cancel ride" onClose={state === 'sending' ? () => {} : onClose}>
     <h3 className="display text-[22px] font-bold leading-7 tracking-[-0.02em]">Cancel your ride?</h3>
-    <p className="mt-2 text-[15px] text-ink-2">{state === 'loading' ? 'Checking…' : state === 'unavailable' ? 'This ride can’t be cancelled here any more. It may already have a driver.' : fee ? `Your driver is already on the way, so a ${fee} cancellation fee applies.` : 'You won’t be charged.'}</p>
+    <p className="mt-2 text-[15px] text-ink-2">{state === 'loading' ? 'Checking…' : state === 'unavailable' ? 'This ride can’t be cancelled here any more. It may already have a driver.' : fee ? `A driver has already been assigned to your ride, so a ${fee} cancellation fee applies.` : 'You won’t be charged.'}</p>
     {state === 'failed' && <p role="alert" className="mt-2 text-[14px] text-alert">We couldn’t confirm the cancellation. Try again.</p>}
     <div className="mt-4 grid gap-2">
       <Button size="lg" disabled={!preview || state === 'loading' || state === 'sending' || state === 'unavailable'} onClick={() => void confirm()}>{state === 'sending' ? <><Spinner className="size-4" />Cancelling…</> : state === 'failed' ? 'Try again' : 'Cancel ride'}</Button>

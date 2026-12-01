@@ -240,6 +240,9 @@ html:has(.rider.fixed) { overflow: hidden; overscroll-behavior: none; }
 /* The map credit button is a full-size tap target (compact credit box: phones and narrow windows). */
 @media all {
   .rider-map .maplibregl-ctrl-attrib.maplibregl-compact { min-height: 44px; min-width: 44px; border-radius: 22px !important; margin: 0 0 8px 8px; padding: 12px 10px 12px 46px; }
+  /* Folded: only the round "i" button, no empty panel over the map. */
+  .rider-map .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) { width: 44px; height: 44px; min-height: 0; padding: 0 !important; overflow: hidden; }
+  .rider-map .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) .maplibregl-ctrl-attrib-inner { display: none; }
   .rider-map .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button { width: 44px; height: 44px; left: 0; right: auto; top: 0; background-position: center; background-repeat: no-repeat; background-size: 24px; border-radius: 22px; }
 }
 

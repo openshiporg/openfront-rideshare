@@ -3,7 +3,7 @@ import { denyAll } from '@keystone-6/core/access'
 import { integer, json, relationship, select, text, timestamp } from '@keystone-6/core/fields'
 import { financeAccess, permissions, relationFilter } from '../access'
 import { trackingFields } from './trackingFields'
-import { labels } from './labels'
+import { labels, paymentTripCode } from './labels'
 
 export const PaymentProvider = list({
   access: { operation: { query: permissions.canManageFinance, create: permissions.canManageIntegrations, update: permissions.canManageIntegrations, delete: permissions.canManageIntegrations } },
@@ -20,6 +20,7 @@ export const Payment = list({
   access: financeAccess,
   fields: {
     label: labels.payment,
+    tripCode: paymentTripCode(),
     trip: relationship({ ...relationFilter('Trip'), ref: 'Trip.payments', access: { create: () => false, update: () => false } }), provider: relationship({ ...relationFilter('PaymentProvider'), ref: 'PaymentProvider.payments', access: { create: () => false, update: () => false } }), amountMinor: integer({ validation: { min: 0 } }), currencyCode: text(),
     status: select({ options: ['pending', 'authorized', 'captured', 'failed', 'partially_refunded', 'refunded', 'cancelled'].map(value => ({ label: value, value })), defaultValue: 'pending' }),
     providerReference: text(), idempotencyKey: text({ isIndexed: 'unique', isFilterable: false, isOrderable: false, access: { read: denyAll } }), providerEvidence: json({ defaultValue: {}, isFilterable: permissions.canManageFinance, isOrderable: permissions.canManageFinance, access: { read: permissions.canManageFinance } }), capturedAt: timestamp(),

@@ -86,7 +86,7 @@ export async function FinancePage({ searchParams }: { searchParams?: Promise<Fin
     after={loaded && pageState ? <QueuePagination label="Finance pagination" noun="payments" page={selection.page} total={total} pageCount={pageState.pageCount} maxPage={FINANCE_MAX_PAGE} firstItem={pageState.firstItem} lastItem={pageState.lastItem} staleReason={pageState.staleReason} exceedsPageLimit={pageState.exceedsPageLimit} hrefFor={page => queueSearchHref(financePageHref(page, selection.status), query)} /> : null}
     render={item => <div className="flex items-start justify-between gap-4">
       <div className="min-w-0 space-y-1">
-        <StatusTitle tone={statusTone(item.status)} status={statusLabel(item.status)} className="font-mono text-sm font-semibold">{item.trip ? <Link href={`/dashboard/platform/trips/${item.trip.id}`} className="hover:underline">{item.trip.confirmationCode}</Link> : String(item.id).slice(-10)}</StatusTitle>
+        <StatusTitle tone={statusTone(item.status)} status={statusLabel(item.status)} className="font-mono text-sm font-semibold">{item.trip ? <Link href={`/dashboard/platform/trips/${item.trip.id}`} className="hover:underline">{item.trip.confirmationCode}</Link> : item.tripCode || `Payment ${String(item.id).slice(-6)}`}</StatusTitle>
         <p className="text-xs text-muted-foreground">{item.purpose && item.purpose !== 'fare' ? `${statusLabel(item.purpose)} · ` : ''}{formatWhen(item.createdAt)}{item.attempts > 1 ? ` · ${item.attempts} tries` : ''}{item.refundsCount ? ` · ${item.refundsCount} refund${item.refundsCount === 1 ? '' : 's'}` : ''}</p>
         {item.status === 'failed' && item.failureMessage && <p className="text-xs text-destructive">{item.failureMessage}</p>}
       </div>

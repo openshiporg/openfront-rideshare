@@ -33,6 +33,26 @@ export async function advanceAutoDispatch(prisma: PrismaClient, requestId: strin
   }
 }
 
+const MAX_OFFERS_PER_DRIVER = 3
+const REOFFER_AFTER_MS = 60_000
+
+/** Drivers not to offer this ride to now: anyone who declined or accepted, anyone asked 3 times, and anyone whose offer ran out less than a minute ago. */
+export function driversToSkip(offers: Array<{ driverId: string | null; status: string | null; expiresAt: Date | null }>, now: Date) {
+  const offersTo = new Map<string, { count: number; declined: boolean; lastExpiry: number }>()
+  for (const offer of offers) {
+    if (!offer.driverId) continue
+    const seen = offersTo.get(offer.driverId) || { count: 0, declined: false, lastExpiry: 0 }
+    seen.count++
+    if (offer.status !== 'expired') seen.declined = true
+    seen.lastExpiry = Math.max(seen.lastExpiry, offer.expiresAt ? offer.expiresAt.getTime() : 0)
+    offersTo.set(offer.driverId, seen)
+  }
+  const skip = new Set([...offersTo].filter(([, seen]) => seen.declined || seen.count >= MAX_OFFERS_PER_DRIVER || now.getTime() - seen.lastExpiry < REOFFER_AFTER_MS).map(([id]) => id))
+  return { offersTo, skip }
+}
+/** The first offer keeps its original key; repeat offers to the same driver get their own. */
+export const offerKey = (requestId: string, driverId: string, earlier: number) => earlier ? `auto:${requestId}:${driverId}:${earlier + 1}` : `auto:${requestId}:${driverId}`
+
 async function advance(prisma: PrismaClient, requestId: string) {
   const header = await prisma.rideRequest.findUnique({ where: { id: requestId }, select: { id: true, fleetId: true, status: true, requestedFor: true, fleet: { select: { operationsMode: true, status: true } } } })
   if (!header?.fleetId || header.fleet?.operationsMode !== 'auto' || header.fleet.status !== 'active') return { offered: false, reason: 'manual' as const }
@@ -43,11 +63,13 @@ async function advance(prisma: PrismaClient, requestId: string) {
   const live = await prisma.matchOffer.findFirst({ where: { requestId, OR: [{ status: 'accepted' }, { status: 'offered', expiresAt: { gt: now }, reservationReleasedAt: null }] }, select: { id: true } })
   if (live) return { offered: false, reason: 'live_offer' as const }
 
-  const request = await prisma.rideRequest.findUnique({ where: { id: requestId }, select: { passengerCount: true, accessibilityNeeds: true, matchOffers: { select: { driverId: true } }, quote: { select: { routeEvidence: true, service: { select: { status: true, passengerCapacity: true, wheelchairAccessible: true } } } } } })
+  const request = await prisma.rideRequest.findUnique({ where: { id: requestId }, select: { passengerCount: true, accessibilityNeeds: true, matchOffers: { select: { driverId: true, status: true, expiresAt: true } }, quote: { select: { routeEvidence: true, service: { select: { status: true, passengerCapacity: true, wheelchairAccessible: true } } } } } })
   const service = request?.quote?.service
   if (!request || !service || service.status !== 'active') return { offered: false, reason: 'not_waiting' as const }
   const pickup = pickupOf(request.quote)
-  const tried = new Set(request.matchOffers.map(offer => offer.driverId).filter(Boolean))
+  // A driver who declined is not asked again. A driver whose offer only ran out (missed, phone asleep) is asked again
+  // after a minute, up to MAX_OFFERS_PER_DRIVER times, so a fleet with one driver does not leave the ride waiting forever.
+  const { offersTo, skip: tried } = driversToSkip(request.matchOffers, now)
   const needs = request.accessibilityNeeds && typeof request.accessibilityNeeds === 'object' && !Array.isArray(request.accessibilityNeeds) ? request.accessibilityNeeds as Record<string, unknown> : {}
   const passengers = request.passengerCount || 1
 
@@ -71,7 +93,7 @@ async function advance(prisma: PrismaClient, requestId: string) {
   }
   for (const candidate of rankDrivers(candidates)) {
     try {
-      await placeRideOffer(prisma, { requestId, driverId: candidate.driverId, vehicleId: candidate.vehicleId, expiresInSeconds: AUTO_OFFER_SECONDS, idempotencyKey: `auto:${requestId}:${candidate.driverId}` }, {
+      await placeRideOffer(prisma, { requestId, driverId: candidate.driverId, vehicleId: candidate.vehicleId, expiresInSeconds: AUTO_OFFER_SECONDS, idempotencyKey: offerKey(requestId, candidate.driverId, offersTo.get(candidate.driverId)?.count || 0) }, {
         actorId: AUTO_DISPATCH_ACTOR, onlyOffer: true,
         authorize: async tx => Boolean(await tx.fleet.findFirst({ where: { id: header.fleetId!, operationsMode: 'auto', status: 'active' }, select: { id: true } })),
       })

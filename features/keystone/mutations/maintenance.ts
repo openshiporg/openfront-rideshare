@@ -6,6 +6,7 @@ import { settleRefund } from './finance'
 import { findRefundByKey, retrieveRefund, stripeSecretKey } from '../../integrations/payment/stripe'
 import { LATE_SCHEDULED_GRACE_MS } from '../domain/dispatchSchedule'
 import { releaseElapsedOffers } from './offerMaintenance'
+import { advanceFleetAutoDispatch } from './autoDispatch'
 
 // Housekeeping for states that only move when time passes. The app has no timer, worker or queue: request expiry and
 // location purge advance on the reads that already act as the dispatch clock (rider status poll, driver workspace),
@@ -97,6 +98,13 @@ export async function purgeExpiredLocations(prisma: PrismaClient, now = new Date
   return result.count
 }
 
+/** Rides still waiting in auto-dispatch fleets get their next offer, so a ride is not left waiting because its rider closed the tab. */
+export async function advanceAutoFleets(prisma: PrismaClient) {
+  const fleets = await prisma.fleet.findMany({ where: { operationsMode: 'auto', status: 'active', rides: { some: { status: { in: ['requested', 'matching'] }, requestedFor: null } } }, select: { id: true }, take: 20 })
+  for (const fleet of fleets) await advanceFleetAutoDispatch(prisma, fleet.id)
+  return fleets.length
+}
+
 let last = 0
 let running = false
 /** Fire-and-forget from read paths: releases run-out offers, expires unserved requests and purges old locations. Never throws and never delays the read. */
@@ -105,7 +113,7 @@ export function runMaintenance(prisma: PrismaClient, { everyMs = 60_000 } = {}) 
   if (running || now - last < everyMs) return
   last = now; running = true
   void (async () => {
-    for (const step of [releaseAllElapsedOffers, expireStaleRideRequests, purgeExpiredLocations]) {
+    for (const step of [releaseAllElapsedOffers, expireStaleRideRequests, purgeExpiredLocations, advanceAutoFleets]) {
       try { await step(prisma) } catch (error) { console.error('Maintenance step failed:', step.name, error instanceof Error ? error.message : 'unknown') }
     }
   })().finally(() => { running = false })
@@ -116,5 +124,7 @@ export async function refreshRideshareClocks(_root: unknown, _args: unknown, con
   if (!(await hasAnyFleetScope(context, context.session, 'operations')) && !(await hasAnyFleetScope(context, context.session, 'finance'))) throw new GraphQLError('Not found or outside your access.')
   const prisma = context.prisma as PrismaClient
   await releaseAllElapsedOffers(prisma)
-  return { expiredRequests: await expireStaleRideRequests(prisma), settledRefunds: await reconcileStaleRefunds(prisma), purgedLocations: await purgeExpiredLocations(prisma) }
+  const result = { expiredRequests: await expireStaleRideRequests(prisma), settledRefunds: await reconcileStaleRefunds(prisma), purgedLocations: await purgeExpiredLocations(prisma) }
+  await advanceAutoFleets(prisma).catch(() => 0)
+  return result
 }
