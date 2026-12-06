@@ -9,11 +9,12 @@ import type { RiderReceipt } from '../domain/riderReceiptStorage'
 import { Button, Icon, RouteMarks, Spinner, cx } from './ui'
 import { SAVED_CARD_FIELDS, SavedCardRow, cardName, finishCardSetup, useSavedCard, type SavedCard } from './SavedCard'
 
-type Snapshot = { quote?: { currencyCode?: string | null; totalMinor?: number | null; routeEvidence?: { pickup?: LngLat | null; dropoff?: LngLat | null } }; service?: { name?: string | null }; vehicle?: TripVehicle } | null
+type FareParts = { currencyCode?: string | null; totalMinor?: number | null; baseFareMinor?: number | null; distanceMinor?: number | null; durationMinor?: number | null; bookingFeeMinor?: number | null }
+type Snapshot = { quote?: FareParts & { routeEvidence?: { pickup?: LngLat | null; dropoff?: LngLat | null } }; service?: { name?: string | null }; vehicle?: TripVehicle } | null
 type RideView = {
   requestId: string; requestNumber: string; status: string; requestedFor: string | null; pickupLabel: string | null; dropoffLabel: string | null; handoffState: string
   fleetBrand: { name?: string } | null
-  trip: { id: string; confirmationCode: string; status: string; bookingSnapshot: Snapshot; finalFareSnapshot: { currencyCode?: string | null; totalMinor?: number | null } | null; cancellationFee?: { amountMinor: number; currencyCode: string | null; charged: boolean; pending: boolean } | null } | null
+  trip: { id: string; confirmationCode: string; status: string; bookingSnapshot: Snapshot; finalFareSnapshot: FareParts | null; cancellationFee?: { amountMinor: number; currencyCode: string | null; charged: boolean; pending: boolean } | null } | null
 }
 type Driver = { publicName: string; photoUrl: string | null; rating: number | null; ratingCount: number | null }
 type Card = { enabled: boolean; payable: boolean; status: string | null; amountMinor: number | null; currencyCode: string | null; url: string | null; savedCard: SavedCard | null; failure: string | null }
@@ -121,6 +122,8 @@ export function RidePanel({ requestId, receipt, identity, fleetName, onInfo, onD
   const fare = view.trip?.finalFareSnapshot?.totalMinor != null ? view.trip.finalFareSnapshot : snapshot?.quote
   const fareText = fare?.totalMinor != null && fare.currencyCode ? formatMoney(fare.totalMinor, fare.currencyCode) : fallbackFare || null
   const serviceName = snapshot?.service?.name || fallbackService || null
+  const fareLines = fareBreakdown(fare)
+  const step = stage === 'onTrip' ? 3 : stage === 'arrived' ? 2 : stage === 'assigned' ? (view.trip?.status === 'driver_en_route' ? 1 : 0) : -1
   const vehicle = snapshot?.vehicle
   const signedInOwner = Boolean(identity)
   const headline: Record<RideStage, string> = {
@@ -148,6 +151,12 @@ export function RidePanel({ requestId, receipt, identity, fleetName, onInfo, onD
       </div>
     </div>
     {(stage === 'finding' || stage === 'reassigning') && <div className="progress mt-4" role="progressbar" aria-label="Finding a driver"><span /></div>}
+    {step >= 0 && <ol className="mt-4 grid grid-cols-4 gap-1.5" aria-label="Ride progress">
+      {STEPS.map((label, index) => <li key={label} aria-current={index === step ? 'step' : undefined} className="min-w-0">
+        <span className={cx('block h-1 rounded-full transition-colors duration-300 motion-reduce:transition-none', index <= step ? 'bg-tide' : 'bg-tide-soft')} />
+        <span className={cx('mt-1.5 block truncate text-[12px] leading-4', index === step ? 'font-semibold text-ink' : 'text-ink-3')}>{label}</span>
+      </li>)}
+    </ol>}
 
     {view.trip && (driver || vehicle) && !['completed', 'cancelled'].includes(stage) && <div className="mt-4 flex items-center gap-3 rounded-[20px] bg-surface p-3.5 shadow-[0_10px_24px_-18px_rgba(16,35,31,0.35)] ring-1 ring-rule">
       {driver?.photoUrl ? <img src={driver.photoUrl} alt="" className="size-14 shrink-0 rounded-full object-cover ring-2 ring-surface" /> : <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-tide-soft text-tide text-[18px] font-semibold">{driver ? initials(driver.publicName) : <Icon.person className="size-6" />}</span>}
@@ -170,6 +179,12 @@ export function RidePanel({ requestId, receipt, identity, fleetName, onInfo, onD
         <span className="min-w-0 truncate text-ink-2">{stage === 'completed' || paid ? (serviceName ? `${serviceName} · fare` : 'Fare') : serviceName ? `${serviceName} · estimate` : 'Fare estimate'}</span>
         <span className="display shrink-0 text-[18px] font-bold tabular-nums">{fareText || '…'}</span>
       </div>
+      {fareLines && <details className="group border-t border-rule">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-[14px] font-medium text-ink-2 [&::-webkit-details-marker]:hidden">Fare details<Icon.chevronDown className="size-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" /></summary>
+        <dl className="space-y-1.5 px-4 pb-3.5 text-[14px]">
+          {fareLines.map(([label, amount]) => <div key={label} className="flex justify-between gap-3"><dt className="text-ink-2">{label}</dt><dd className="tabular-nums">{amount}</dd></div>)}
+        </dl>
+      </details>}
     </div>
 
     {card?.enabled && card.status === 'refunded' && <div className="mt-3 flex items-center gap-2 rounded-[18px] bg-surface px-4 py-3 text-[15px] ring-1 ring-rule"><Icon.check className="size-5 text-tide" />Refunded{card.amountMinor != null && card.currencyCode ? ` · ${formatMoney(card.amountMinor, card.currencyCode)}` : ''}</div>}
@@ -213,6 +228,16 @@ function declineReason(message: string | null) {
 }
 
 const firstName = (name: string) => name.split(/\s+/)[0] || name
+const STEPS = ['Assigned', 'On the way', 'Arrived', 'On trip']
+/** The fare's parts, shown only when they add up to the total (a minimum fare or multiplier would not). */
+function fareBreakdown(fare: FareParts | null | undefined): Array<[string, string]> | null {
+  const currency = fare?.currencyCode
+  if (!fare || !currency || fare.totalMinor == null) return null
+  const parts = ([['Base fare', fare.baseFareMinor], ['Distance', fare.distanceMinor], ['Time', fare.durationMinor], ['Booking fee', fare.bookingFeeMinor]] as Array<[string, number | null | undefined]>)
+    .filter((part): part is [string, number] => typeof part[1] === 'number' && part[1] > 0)
+  if (parts.length < 2 || parts.reduce((sum, part) => sum + part[1], 0) !== fare.totalMinor) return null
+  return parts.map(([label, amount]) => [label, formatMoney(amount, currency)])
+}
 function ButtonLinkPrimary({ href, children }: { href: string; children: React.ReactNode }) {
   return <Link href={href} className="press inline-flex h-12 items-center justify-center rounded-full bg-tide px-5 text-[16px] font-semibold text-on-tide">{children}</Link>
 }

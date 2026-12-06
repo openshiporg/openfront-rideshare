@@ -3,17 +3,25 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { gql, REQUEST_FIELDS, whoAmI, type RequestView } from '../lib/api'
-import { dayAndTime, shortPlace } from '../lib/format'
+import { dayAndTime, formatMoney, shortPlace } from '../lib/format'
 import { rideStage, type RideStage } from '../domain/riderFlow'
 import { archiveReceipt, parseRiderReceipt, receiptStorageKey, riderStatusHref, type RiderReceipt } from '../domain/riderReceiptStorage'
 import { RiderPage } from '../components/RiderPage'
 import { ButtonLink, Button, Icon, Spinner } from '../components/ui'
 
+type Fare = { currencyCode?: string | null; totalMinor?: number | null } | null | undefined
+type RideRow = RequestView & { trip: (NonNullable<RequestView['trip']> & { bookingSnapshot?: { quote?: Fare } | null; finalFareSnapshot?: Fare }) | null }
+const LIST_FIELDS = REQUEST_FIELDS.replace('scheduledFor }', 'scheduledFor bookingSnapshot finalFareSnapshot }')
+/** What a finished ride cost. Cancelled and unserved rides show no fare. */
+function fareOf(item: RideRow) {
+  const fare = item.trip?.finalFareSnapshot?.totalMinor != null ? item.trip.finalFareSnapshot : item.trip?.bookingSnapshot?.quote
+  return item.trip?.status === 'completed' && fare?.totalMinor != null && fare.currencyCode ? formatMoney(fare.totalMinor, fare.currencyCode) : null
+}
 const WORDS: Record<RideStage, string> = { finding: 'Finding a driver', reassigning: 'Finding a driver', scheduled: 'Scheduled', assigned: 'Driver on the way', arrived: 'Driver arrived', onTrip: 'On trip', completed: 'Completed', cancelled: 'Cancelled', noDriver: 'No driver found', unknown: 'Update' }
 
 /** Uber's Activity: upcoming and past rides, newest first. */
 export default function RiderRides() {
-  const [items, setItems] = useState<RequestView[] | null>(null)
+  const [items, setItems] = useState<RideRow[] | null>(null)
   const [cursor, setCursor] = useState<string | null>(null)
   const [next, setNext] = useState<string | null>(null)
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
@@ -47,7 +55,7 @@ export default function RiderRides() {
       setSignedIn(Boolean(who))
       if (!who) { setItems([]); return }
       try {
-        const data = await gql<{ myRideshareRequests: { items: RequestView[]; nextCursor: string | null } }>(`query MyRides($cursor: ID) { myRideshareRequests(cursor: $cursor) { nextCursor items { ${REQUEST_FIELDS} } } }`, { cursor })
+        const data = await gql<{ myRideshareRequests: { items: RideRow[]; nextCursor: string | null } }>(`query MyRides($cursor: ID) { myRideshareRequests(cursor: $cursor) { nextCursor items { ${LIST_FIELDS} } } }`, { cursor })
         if (!active) return
         setItems(current => cursor && current ? [...current, ...data.myRideshareRequests.items] : data.myRideshareRequests.items)
         setNext(data.myRideshareRequests.nextCursor)
@@ -56,7 +64,7 @@ export default function RiderRides() {
     return () => { active = false }
   }, [cursor])
 
-  const stageOf = (item: RequestView) => rideStage(item.status, item.trip?.status, item.handoffState, item.requestedFor)
+  const stageOf = (item: RideRow) => rideStage(item.status, item.trip?.status, item.handoffState, item.requestedFor)
   const upcoming = (items || []).filter(item => ['finding', 'reassigning', 'scheduled', 'assigned', 'arrived', 'onTrip'].includes(stageOf(item)))
   const past = (items || []).filter(item => !upcoming.includes(item))
 
@@ -79,7 +87,7 @@ export default function RiderRides() {
   </RiderPage>
 }
 
-function Section({ title, items, stageOf }: { title: string; items: RequestView[]; stageOf: (item: RequestView) => RideStage }) {
+function Section({ title, items, stageOf }: { title: string; items: RideRow[]; stageOf: (item: RideRow) => RideStage }) {
   return <section className="mb-6" aria-label={title}>
     <h2 className="mb-1 text-[13px] font-semibold text-ink-3">{title}</h2>
     <ul className="divide-y divide-rule">
@@ -91,6 +99,7 @@ function Section({ title, items, stageOf }: { title: string; items: RequestView[
             <span className="block truncate text-[16px] font-medium">{shortPlace(item.dropoffLabel) || 'Ride'}</span>
             <span className="block truncate text-[14px] text-ink-2">{dayAndTime(item.requestedFor || item.createdAt)} · {WORDS[stageOf(item)]}</span>
           </span>
+          {fareOf(item) && <span className="shrink-0 text-[15px] font-semibold tabular-nums">{fareOf(item)}</span>}
           {href && <Icon.chevronRight className="size-4 shrink-0 text-ink-3" />}
         </>
         return <li key={item.requestId}>{href ? <Link href={href} className="flex min-h-[72px] items-center gap-4 py-2">{body}</Link> : <div className="flex min-h-[72px] items-center gap-4 py-2">{body}</div>}</li>
