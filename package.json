@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "keystone build --no-ui && npm run migrate && next dev",
-    "build": "keystone build --no-ui && next build",
+    "build": "node scripts/copy-maplibre-worker.mjs && keystone build --no-ui && next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
