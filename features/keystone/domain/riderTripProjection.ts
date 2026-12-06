@@ -8,6 +8,22 @@ function mapPoint(value: unknown) {
   return Number.isFinite(lon) && Number.isFinite(lat) && Math.abs(lon) <= 180 && Math.abs(lat) <= 90 ? [lon, lat] : null
 }
 
+const DRIVER_VISIBLE = ['driver_assigned', 'driver_en_route', 'driver_arrived', 'in_progress']
+const DRIVER_LOCATION_FRESH_MS = 10 * 60_000
+/**
+ * Where the rider's driver last reported being, for the rider's own map. Only while the driver is assigned to
+ * this trip and only a recent report; the stored point is already rounded to about 100 m. A ride booked for
+ * later shows nothing until the driver sets off or the pickup time is within half an hour.
+ */
+export function riderDriverLocation(tripStatus: unknown, driver: { lastLocationLng?: number | null; lastLocationLat?: number | null; lastLocationAt?: Date | string | null } | null | undefined, scheduledFor?: Date | string | null, now = Date.now()) {
+  if (typeof tripStatus !== 'string' || !DRIVER_VISIBLE.includes(tripStatus) || !driver?.lastLocationAt) return null
+  if (tripStatus === 'driver_assigned' && scheduledFor && new Date(scheduledFor).getTime() > now + 30 * 60_000) return null
+  const point = mapPoint([driver.lastLocationLng, driver.lastLocationLat])
+  const at = new Date(driver.lastLocationAt)
+  if (!point || driver.lastLocationLng == null || driver.lastLocationLat == null || !Number.isFinite(at.getTime()) || now - at.getTime() > DRIVER_LOCATION_FRESH_MS || at.getTime() > now + 60_000) return null
+  return { lng: point[0], lat: point[1], at }
+}
+
 export function projectRiderTrip(trip: any) {
   const snapshot = trip.bookingSnapshot && typeof trip.bookingSnapshot === 'object' ? trip.bookingSnapshot : {}
   const quote = snapshot.quote && typeof snapshot.quote === 'object' ? snapshot.quote : {}

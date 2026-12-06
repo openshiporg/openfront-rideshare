@@ -265,7 +265,7 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
   const dropoffAt = (seconds: number | null) => seconds == null ? null : clock(new Date((flow.when ? Date.parse(flow.when) : Date.now()) + seconds * 1000))
 
   return <div className="rider fixed inset-0 overflow-hidden bg-paper text-ink">
-    <RiderMap user={user} pickup={mapPickup} dropoff={mapDropoff} route={mapRoute} bottom={phase === 'search' ? 0 : sheet} pin={pinField} searching={searching} onPinMove={onPinMove} onLocate={onLocate} />
+    <RiderMap user={user} driver={inRide ? rideInfo?.driver || null : null} pickup={mapPickup} dropoff={mapDropoff} route={mapRoute} bottom={phase === 'search' ? 0 : sheet} pin={pinField} searching={searching} onPinMove={onPinMove} onLocate={onLocate} />
     <RiderHeader identity={identityKnown ? identity : undefined} fleet={services === null ? undefined : fleet} className="absolute inset-x-0 top-0" />
 
     {phase === 'search' && <PlanRide field={flow.phase.name === 'search' ? flow.phase.field : 'dropoff'} pickup={flow.pickup} pickupIsGps={flow.pickupSource === 'gps'} dropoff={flow.dropoff} near={near} when={flow.when}

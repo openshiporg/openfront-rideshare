@@ -70,7 +70,7 @@ export async function PrivacyPage() {
     <h2 className={h2}>What is collected</h2>
     <p className={p}>Your name and email address, and a phone number if you give one. The pickup and destination you enter, the time of the ride and its price. Messages, ratings and reports you send about a ride.</p>
     <h2 className={h2}>Location</h2>
-    <p className={p}>If you allow it, your device’s location is used to set your pickup point. During a ride, the trip’s location is recorded so the fleet can dispatch, support and resolve problems. {fleet?.locationDays ? `Precise trip locations are deleted after ${fleet.locationDays} days.` : 'Precise trip locations are kept only for a limited time.'}</p>
+    <p className={p}>If you allow it, your device’s location is used to set your pickup point. During a ride, the trip’s location is recorded so the fleet can dispatch, support and resolve problems. While a driver is assigned to your ride, you see their approximate position on the map. {fleet?.locationDays ? `Precise trip locations are deleted after ${fleet.locationDays} days.` : 'Precise trip locations are kept only for a limited time.'}</p>
     <h2 className={h2}>Payment</h2>
     <p className={p}>Card payments are handled by the fleet’s payment processor. This site keeps the card brand, last four digits and expiry of a saved card, and never your full card number.</p>
     <h2 className={h2}>Who sees it</h2>

@@ -14,14 +14,14 @@ type Snapshot = { quote?: FareParts & { routeEvidence?: { pickup?: LngLat | null
 type RideView = {
   requestId: string; requestNumber: string; status: string; requestedFor: string | null; pickupLabel: string | null; dropoffLabel: string | null; handoffState: string
   fleetBrand: { name?: string } | null
-  trip: { id: string; confirmationCode: string; status: string; bookingSnapshot: Snapshot; finalFareSnapshot: FareParts | null; cancellationFee?: { amountMinor: number; currencyCode: string | null; charged: boolean; pending: boolean } | null } | null
+  trip: { id: string; confirmationCode: string; status: string; bookingSnapshot: Snapshot; finalFareSnapshot: FareParts | null; driverLocation?: { lng: number; lat: number; at: string } | null; cancellationFee?: { amountMinor: number; currencyCode: string | null; charged: boolean; pending: boolean } | null } | null
 }
 type Driver = { publicName: string; photoUrl: string | null; rating: number | null; ratingCount: number | null }
 type Card = { enabled: boolean; payable: boolean; status: string | null; amountMinor: number | null; currencyCode: string | null; url: string | null; savedCard: SavedCard | null; failure: string | null }
 const CARD = `enabled payable status amountMinor currencyCode url failure savedCard { ${SAVED_CARD_FIELDS} }`
 const LIVE: RideStage[] = ['finding', 'reassigning', 'assigned', 'arrived', 'onTrip', 'scheduled']
 
-export type RideInfo = { stage: RideStage; pickup: LngLat | null; dropoff: LngLat | null; pickupLabel: string | null; dropoffLabel: string | null; tripCode: string | null }
+export type RideInfo = { stage: RideStage; driver: LngLat | null; pickup: LngLat | null; dropoff: LngLat | null; pickupLabel: string | null; dropoffLabel: string | null; tripCode: string | null }
 
 /**
  * Everything after Request, in one sheet that changes with the ride: finding a driver → driver
@@ -53,7 +53,7 @@ export function RidePanel({ requestId, receipt, identity, fleetName, onInfo, onD
   useEffect(() => {
     let active = true
     const controller = new AbortController()
-    gql<{ riderRequestStatus: RideView | null }>(`query RideStatus($id: ID!, $proof: String) { riderRequestStatus(requestId: $id, requestProof: $proof) { requestId requestNumber status requestedFor pickupLabel dropoffLabel handoffState fleetBrand trip { id confirmationCode status bookingSnapshot finalFareSnapshot cancellationFee { amountMinor currencyCode charged pending } } } }`, { id: requestId, proof }, { signal: controller.signal, timeoutMs: 9000 })
+    gql<{ riderRequestStatus: RideView | null }>(`query RideStatus($id: ID!, $proof: String) { riderRequestStatus(requestId: $id, requestProof: $proof) { requestId requestNumber status requestedFor pickupLabel dropoffLabel handoffState fleetBrand trip { id confirmationCode status bookingSnapshot finalFareSnapshot driverLocation { lng lat at } cancellationFee { amountMinor currencyCode charged pending } } } }`, { id: requestId, proof }, { signal: controller.signal, timeoutMs: 9000 })
       .then(data => { if (!active) return; setView(data.riderRequestStatus); setFailed(!data.riderRequestStatus) })
       .catch(() => { if (active && !controller.signal.aborted) setFailed(current => current || !view) })
     return () => { active = false; controller.abort() }
@@ -105,10 +105,12 @@ export function RidePanel({ requestId, receipt, identity, fleetName, onInfo, onD
   }, [tripId, identity, view?.trip?.status, requestId, saved.card?.last4])
 
   const evidence = view?.trip?.bookingSnapshot?.quote?.routeEvidence
-  const infoKey = [stage, evidence?.pickup?.join(), evidence?.dropoff?.join(), view?.pickupLabel, view?.dropoffLabel, tripCode].join('|')
+  const where = view?.trip?.driverLocation
+  const driverPoint: LngLat | null = where && LIVE.includes(stage) ? [where.lng, where.lat] : null
+  const infoKey = [stage, driverPoint?.join(), evidence?.pickup?.join(), evidence?.dropoff?.join(), view?.pickupLabel, view?.dropoffLabel, tripCode].join('|')
   const report = useRef(onInfo)
   useEffect(() => { report.current = onInfo })
-  useEffect(() => { if (view) report.current({ stage, pickup: evidence?.pickup ?? null, dropoff: evidence?.dropoff ?? null, pickupLabel: view.pickupLabel, dropoffLabel: view.dropoffLabel, tripCode }) }, [infoKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (view) report.current({ stage, driver: driverPoint, pickup: evidence?.pickup ?? null, dropoff: evidence?.dropoff ?? null, pickupLabel: view.pickupLabel, dropoffLabel: view.dropoffLabel, tripCode }) }, [infoKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!view) return <div className="px-4 pb-4 pt-3">
     {failed ? <div className="space-y-4">

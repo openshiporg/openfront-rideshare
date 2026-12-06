@@ -15,6 +15,8 @@ import type { LngLat } from '../lib/api'
 export type MapPin = { point: LngLat; label?: string | null }
 type Props = {
   user?: LngLat | null
+  /** The assigned driver's last reported position (approximate), while a ride is under way. */
+  driver?: LngLat | null
   pickup?: MapPin | null
   dropoff?: MapPin | null
   route?: LngLat[] | null
@@ -34,7 +36,7 @@ const same = (a: LngLat, b: LngLat) => Math.abs(a[0] - b[0]) < 1e-4 && Math.abs(
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const round = (value: number) => Math.round(value * 1e5) / 1e5
 
-export function RiderMap({ user, pickup, dropoff, route, bottom, top = 72, pin, searching, onPinMove, onLocate }: Props) {
+export function RiderMap({ user, driver, pickup, dropoff, route, bottom, top = 72, pin, searching, onPinMove, onLocate }: Props) {
   const [failed, setFailed] = useState(false)
   const [moving, setMoving] = useState(false)
   const desktop = useDesktop()
@@ -55,10 +57,13 @@ export function RiderMap({ user, pickup, dropoff, route, bottom, top = 72, pin, 
     <MapBoundary onError={() => setFailed(true)}>
       <Map className="rider-map" theme={dark ? 'dark' : 'light'} styles={{ light: STYLE, dark: DARK_STYLE }} center={[-98.5, 39.5]} zoom={3} attributionControl={false} dragRotate={false} pitchWithRotate={false} touchPitch={false} fadeDuration={reduced() ? 0 : 200}>
         <MapSetup dark={dark} space={space} onFailed={() => setFailed(true)} />
-        <Framing user={user} pickup={pickup} dropoff={dropoff} route={route} top={top} bottom={bottom} pin={pin} />
+        <Framing user={user} driver={driver} pickup={pickup} dropoff={dropoff} route={route} top={top} bottom={bottom} pin={pin} />
         <PinTracker pin={pin} top={top} bottom={bottom} onMoving={setMoving} onPinMove={onPinMove} />
         <MapRoute id="ride-halo" coordinates={line} color={lineColor} width={13} opacity={dark ? 0.24 : 0.16} interactive={false} />
         <MapRoute id="ride-line" coordinates={line} color={lineColor} width={4.5} opacity={1} interactive={false} />
+        {driver && <MapMarker key="driver" longitude={driver[0]} latitude={driver[1]} anchor="center">
+          <MarkerContent className="cursor-default"><div role="img" aria-label="Your driver, approximate position" className="rider-marker rider-marker-driver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11" /><rect x="3" y="11" width="18" height="6" rx="2" /><path d="M6.5 17v1.5M17.5 17v1.5" /></svg></div></MarkerContent>
+        </MapMarker>}
         {showUser && <MapMarker key="user" longitude={showUser[0]} latitude={showUser[1]} anchor="center">
           <MarkerContent className="cursor-default"><div aria-hidden="true" className="rider-marker rider-marker-user"><span /></div></MarkerContent>
         </MapMarker>}
@@ -175,9 +180,9 @@ function MapSetup({ space, onFailed, dark }: { space: MarkerSpace[]; onFailed: (
 }
 
 /** Framing: the whole trip in the open area between the header and the sheet, or the pickup close in. */
-function Framing({ user, pickup, dropoff, route, top, bottom, pin }: Pick<Props, 'user' | 'pickup' | 'dropoff' | 'route' | 'pin'> & { top: number; bottom: number }) {
+function Framing({ user, driver, pickup, dropoff, route, top, bottom, pin }: Pick<Props, 'user' | 'driver' | 'pickup' | 'dropoff' | 'route' | 'pin'> & { top: number; bottom: number }) {
   const { map, isLoaded } = useMap()
-  const frameKey = [pickup?.point.join(), dropoff?.point.join(), route?.length, user?.join(), bottom, top, pin].join('|')
+  const frameKey = [pickup?.point.join(), dropoff?.point.join(), route?.length, user?.join(), driver?.join(), bottom, top, pin].join('|')
   useEffect(() => {
     if (!map || !isLoaded) return
     const { clientHeight: h, clientWidth: w } = map.getContainer()
@@ -189,7 +194,7 @@ function Framing({ user, pickup, dropoff, route, top, bottom, pin }: Pick<Props,
       if (focus) map.easeTo({ center: focus, zoom: Math.max(map.getZoom(), 16), offset: [side / 2, (top - bottom) / 2], duration })
       return
     }
-    const points = [pickup?.point, dropoff?.point, ...(dropoff ? route || [] : [])].filter(Boolean) as LngLat[]
+    const points = [pickup?.point, dropoff?.point, driver, ...(dropoff ? route || [] : [])].filter(Boolean) as LngLat[]
     if (!points.length && user) points.push(user)
     if (!points.length) return
     if (points.length === 1) {

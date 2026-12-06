@@ -173,5 +173,5 @@ export function DriverLocationBeacon({ online }: { online: boolean }) {
     return () => { stopped = true; window.clearInterval(timer) }
   }, [online])
   if (!online || state === 'idle') return null
-  return <p role="status" className="text-xs text-muted-foreground">{state === 'sharing' ? 'Sharing your location so nearby rides come to you' : state === 'denied' ? 'Location is off. Turn it on to get the nearest rides first.' : 'Location unavailable'}</p>
+  return <p role="status" className="text-xs text-muted-foreground">{state === 'sharing' ? 'Sharing your approximate location for nearby ride offers, and with your rider during a trip' : state === 'denied' ? 'Location is off. Turn it on to get the nearest rides first.' : 'Location unavailable'}</p>
 }

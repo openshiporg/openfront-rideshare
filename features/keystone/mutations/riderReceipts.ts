@@ -1,6 +1,6 @@
 import { authorizedRequestHeader, currentRiderId, requestOwnerWhere } from '../domain/requestAuthority'
 import { hasRequestQuoteBinding, hasRequestTripBinding } from '../domain/requestTripBinding'
-import { projectRiderTrip } from '../domain/riderTripProjection'
+import { projectRiderTrip, riderDriverLocation } from '../domain/riderTripProjection'
 import { fleetBrandSelect, projectFleetBrand } from '../domain/fleetBrand'
 import { decodeKeyset, encodeKeyset } from '../domain/keysetCursor'
 import { driverRating, imageSelect, imageUrl } from '../domain/publicMedia'
@@ -15,13 +15,14 @@ const requestInclude = {
     payments: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 20 },
     cancellations: { where: { actorType: 'rider' }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 1, select: { feeMinor: true, currencyCode: true } },
     reviews: { where: { status: 'published' }, orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }], take: 20 },
-    driver: { select: { id: true, publicName: true, ...imageSelect('photo') } },
+    driver: { select: { id: true, publicName: true, lastLocationLng: true, lastLocationLat: true, lastLocationAt: true, ...imageSelect('photo') } },
   } },
 }
 
 function projectRequest(request: any) {
   const bound = hasRequestQuoteBinding(request)
-  const trip = bound && request.trip && hasRequestTripBinding(request, request.trip) ? projectRiderTrip(request.trip) : null
+  // The driver's position goes only to the rider who owns the request, never through the operator handoff view.
+  const trip = bound && request.trip && hasRequestTripBinding(request, request.trip) ? { ...projectRiderTrip(request.trip), driverLocation: riderDriverLocation(request.trip.status, request.trip.driver, request.trip.scheduledFor || request.requestedFor) } : null
   return {
     requestId: request.id, requestNumber: request.requestNumber, status: request.status,
     fleetBrand: projectFleetBrand(request.fleet),

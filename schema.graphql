@@ -5221,7 +5221,14 @@ type RideRequestCancellation {
   alreadyCancelled: Boolean!
 }
 
+type PublicDriverLocation {
+  lng: Float!
+  lat: Float!
+  at: DateTime!
+}
+
 type PublicRequestTrip {
+  driverLocation: PublicDriverLocation
   fleetBrand: JSON
   id: ID!
   historyTruncated: Boolean!

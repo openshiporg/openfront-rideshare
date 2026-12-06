@@ -205,6 +205,8 @@ html:has(.rider.fixed) { overflow: hidden; overscroll-behavior: none; }
 /* Map marks: your teal location dot, a ringed pickup, an amber drop-off pin. */
 .rider-marker-user { width: 44px; height: 44px; border-radius: 9999px; background: rgba(15, 92, 85, 0.16); display: grid; place-items: center; }
 .rider-marker-user > span { width: 14px; height: 14px; border-radius: 9999px; background: var(--color-tide); box-shadow: 0 0 0 3px #fff, 0 1px 4px rgba(16, 35, 31, 0.35); }
+.rider-marker-driver { width: 38px; height: 38px; border-radius: 9999px; background: var(--color-ink); color: var(--color-paper); display: grid; place-items: center; box-shadow: 0 0 0 3px #fff, 0 3px 10px rgba(16, 35, 31, 0.4); transition: transform 0.2s ease; }
+.rider-marker-driver > svg { width: 20px; height: 20px; }
 .rider-marker-pickup { position: relative; width: 22px; height: 22px; border-radius: 9999px; background: #fff; display: grid; place-items: center; box-shadow: 0 0 0 1px rgba(16, 35, 31, 0.08), 0 2px 6px rgba(16, 35, 31, 0.3); }
 .rider-marker-pickup > span { width: 10px; height: 10px; border-radius: 9999px; background: #0f5c55; }
 .rider-marker-pickup.is-pulsing::before { content: ''; position: absolute; inset: -22px; border-radius: 9999px; background: rgba(15, 92, 85, 0.18); animation: rider-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
@@ -280,6 +282,7 @@ html:has(.rider.fixed) { overflow: hidden; overscroll-behavior: none; }
   .rider ::selection { color: #06211d; }
   .rider-marker-user { background: rgba(76, 194, 176, 0.22); }
   .rider-marker-user > span { box-shadow: 0 0 0 3px #101a18, 0 1px 4px rgba(0, 0, 0, 0.6); }
+  .rider-marker-driver { box-shadow: 0 0 0 3px #101a18, 0 3px 10px rgba(0, 0, 0, 0.6); }
   .rider-map-controls > div { background: var(--color-surface); border-color: var(--color-rule); }
   .rider-map-controls > div > button:not(:last-child) { border-color: var(--color-rule); }
   .rider-map .maplibregl-ctrl-attrib { background: var(--color-surface) !important; color: var(--color-ink-2) !important; border-color: var(--color-rule) !important; }
