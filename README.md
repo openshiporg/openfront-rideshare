@@ -14,6 +14,8 @@ Openfront Rideshare is a self-hostable ride-booking and fleet-operations applica
 |---|---|
 | **Storefront** | [rideshare.openship.org](https://rideshare.openship.org) |
 | **Dashboard** | [rideshare.openship.org/dashboard](https://rideshare.openship.org/dashboard) |
+| **User** | `rideshare@openship.org` |
+| **Password** | `FbhtetTNJqBevV8jFW0nHQhN` |
 
 [Learn more →](https://openship.org/products/openfront-rideshare)
 
