@@ -9,9 +9,16 @@ import {
   isListType,
   isInputObjectType,
 } from 'graphql';
-import { getBaseUrl, getServerGraphQLTarget } from '@/features/dashboard/lib/getBaseUrl';
+import { getServerGraphQLTarget } from '@/features/dashboard/lib/getBaseUrl';
 import { keystoneContext } from '@/features/keystone/context';
-import { requireMcpSession } from '@/features/keystone/mcpGate';
+import { authorizeMcpRequest, serveMcp } from '@/features/keystone/mcp-oauth/http';
+
+// What initialize and server/discover report. Modern (2026-07-28) clients skip the
+// handshake; serveMcp answers both eras and shapes results for the caller's version.
+const MCP_SERVER = {
+  serverInfo: { name: 'simple-mcp-server', version: '1.0.0' },
+  capabilities: { tools: { listChanged: true } },
+};
 
 // Get simple type name for display
 function getSimpleTypeName(type: any): string {
@@ -25,14 +32,14 @@ function getSimpleTypeName(type: any): string {
 }
 
 // Execute GraphQL query with authentication
-async function executeGraphQL(query: string, graphqlEndpoint: string, cookie: string, doFetch: typeof fetch = fetch): Promise<any> {
+async function executeGraphQL(query: string, graphqlEndpoint: string, auth: Record<string, string>, doFetch: typeof fetch = fetch): Promise<any> {
   const response = await doFetch(graphqlEndpoint, {
     method: 'POST',
     redirect: 'error',
     signal: AbortSignal.timeout(10_000),
     headers: {
       'Content-Type': 'application/json',
-      'Cookie': cookie,
+      ...auth,
     },
     body: JSON.stringify({ query }),
   });
@@ -56,47 +63,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ tra
     const { endpoint: graphqlEndpoint, fetch: internalFetch } = await getServerGraphQLTarget(request.headers);
     const gqlFetch = internalFetch ?? fetch;
     
-    // Extract cookie from request
-    const cookie = request.headers.get('cookie') || ''
-  
     // The served schema, read in-process. An HTTP introspection query is deeper than the
     // /api/graphql query-shape guard allows, so fetching it returned 400 and every call failed (500).
     const schema = keystoneContext.graphql.schema;
     
-    // Parse the JSON-RPC request, then refuse anonymous callers before any handshake, tool list or data.
+    // Parse the JSON-RPC request. Every call runs as one Keystone user: the session cookie
+    // (built-in assistant) or an MCP OAuth token. Without either, answer with the OAuth challenge.
     const body = await request.json();
-    const refused = await requireMcpSession(request, body);
-    if (refused) return refused;
+    const authorization = await authorizeMcpRequest(keystoneContext, request, body);
+    if (authorization instanceof Response) return authorization;
+    const auth = authorization.forwardHeaders;
     
-    // Handle the request based on method
-    if (body.method === 'initialize') {
-      return new Response(JSON.stringify({
-        jsonrpc: '2.0',
-        id: body.id,
-        result: {
-          protocolVersion: '2024-11-05',
-          capabilities: {
-            tools: { listChanged: true },
-          },
-          serverInfo: {
-            name: 'simple-mcp-server',
-            version: '1.0.0'
-          }
-        }
-      }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    } else if (body.method === 'notifications/initialized') {
-      return new Response(JSON.stringify({
-        jsonrpc: '2.0',
-        id: body.id,
-        result: {}
-      }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    } else if (body.method === 'tools/list') {
+    // initialize, server/discover, ping, notifications and version checks are answered by
+    // serveMcp; tools run below as the signed-in user.
+    return await serveMcp(request, body, MCP_SERVER, async () => {
+    if (body.method === 'tools/list') {
       // Return tools
       const tools: Tool[] = [{
         name: 'listModels',
@@ -346,7 +327,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tra
           `.trim();
           
           // Execute the query
-          const result = await executeGraphQL(queryString, graphqlEndpoint, cookie || '', gqlFetch);
+          const result = await executeGraphQL(queryString, graphqlEndpoint, auth, gqlFetch);
           
           return new Response(JSON.stringify({
             jsonrpc: '2.0',
@@ -599,7 +580,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tra
           `.trim();
           
           // Execute the mutation
-          const result = await executeGraphQL(mutationString, graphqlEndpoint, cookie || '', gqlFetch);
+          const result = await executeGraphQL(mutationString, graphqlEndpoint, auth, gqlFetch);
           
           // Mark that data has changed
           dataHasChanged = true;
@@ -638,7 +619,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tra
           `.trim();
           
           // Execute the mutation
-          const result = await executeGraphQL(mutationString, graphqlEndpoint, cookie || '', gqlFetch);
+          const result = await executeGraphQL(mutationString, graphqlEndpoint, auth, gqlFetch);
           
           // Mark that data has changed
           dataHasChanged = true;
@@ -676,7 +657,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tra
           `.trim();
           
           // Execute the mutation
-          const result = await executeGraphQL(mutationString, graphqlEndpoint, cookie || '', gqlFetch);
+          const result = await executeGraphQL(mutationString, graphqlEndpoint, auth, gqlFetch);
           
           // Mark that data has changed
           dataHasChanged = true;
@@ -829,7 +810,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tra
           `.trim();
           
           // Execute the search query
-          const result = await executeGraphQL(queryString, graphqlEndpoint, cookie || '', gqlFetch);
+          const result = await executeGraphQL(queryString, graphqlEndpoint, auth, gqlFetch);
           
           return new Response(JSON.stringify({
             jsonrpc: '2.0',
@@ -881,6 +862,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tra
         headers: { 'Content-Type': 'application/json' },
       });
     }
+    });
   } catch (error) {
     return new Response(JSON.stringify({
       jsonrpc: '2.0',
@@ -897,18 +879,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ tra
   }
 }
 
-export async function GET(request: Request, { params }: { params: Promise<{ transport: string }> }) {
-  const { transport } = await params;
-  
-  const baseUrl = await getBaseUrl();
-  const graphqlEndpoint = `${baseUrl}/api/graphql`;
-  
-  return new Response(JSON.stringify({ 
-    message: 'Simple MCP Server is running',
-    transport: transport,
-    graphqlEndpoint
-  }), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json' },
+// Stateless Streamable HTTP: no server-initiated SSE stream, so GET is 405 (MCP spec).
+export async function GET() {
+  return new Response(JSON.stringify({ error: 'Method not allowed. POST JSON-RPC to this endpoint.' }), {
+    status: 405,
+    headers: { 'Content-Type': 'application/json', Allow: 'POST' },
   });
 }

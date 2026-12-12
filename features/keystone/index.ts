@@ -9,15 +9,25 @@ import { extendGraphqlSchema } from './mutations'
 import { sendPasswordResetEmail } from './lib/mail'
 import { permissionNames, permissions } from './access'
 import { pooledDatabaseUrl } from './database-url';
+import { withMcpBearerSessions } from './mcp-oauth/session'
 // Keystone returns failed queries as values; this makes them throw so transactions roll back.
 import { throwKeystonePrismaErrors } from './lib/keystonePrismaErrors'
 
 const production = process.env.NODE_ENV === 'production'
 const databaseURL = process.env.DATABASE_URL || 'postgresql://localhost/openfront_rideshare'
-const sessionSecret = process.env.SESSION_SECRET || 'development-only-session-secret-change-me-now'
-if (production && (!process.env.DATABASE_URL || !process.env.SESSION_SECRET || sessionSecret.length < 32)) throw new Error('DATABASE_URL and SESSION_SECRET of at least 32 characters are required in production.')
+if (production && !process.env.DATABASE_URL) throw new Error('DATABASE_URL is required in production.')
 
-const session = statelessSessions({ maxAge: 60 * 60 * 24 * 30, secret: sessionSecret })
+// SESSION_SECRET signs sessions, MCP tokens and consent tickets: required (32+) everywhere, no built-in fallback.
+function requiredEnv(name: string): string {
+  const value = process.env[name]
+  if (!value) throw new Error(`${name} is required`)
+  return value
+}
+const sessionSecret = requiredEnv("SESSION_SECRET")
+if (sessionSecret.length < 32) throw new Error('SESSION_SECRET must be at least 32 characters long')
+
+// An MCP OAuth bearer token becomes the session of the person who approved it; cookies go to the wrapped strategy.
+const session = withMcpBearerSessions(statelessSessions({ maxAge: 60 * 60 * 24 * 30, secret: sessionSecret }))
 const { withAuth } = createAuth({
   listKey: 'User', identityField: 'email', secretField: 'password',
   // The first user's Admin role is assigned by the User resolveInput hook (see models/User.ts).

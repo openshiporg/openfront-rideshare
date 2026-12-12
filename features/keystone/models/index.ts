@@ -10,6 +10,8 @@ import { RideRequest, MatchOffer, Trip, TripEvent, LocationEvent, Cancellation }
 import { SafetyIncident, SupportCase, Conversation, Message, Review } from './Safety'
 import { PaymentProvider, Payment, Refund, LedgerEntry, Payout } from './Finance'
 import { Notification, MarketplaceRegistration } from './Integration'
+import { OAuthApp } from './OAuthApp'
+import { OAuthToken } from './OAuthToken'
 
 const rawModels = {
   User, Role, FleetBrandingChange, Fleet, FleetMembership, DriverProfile, RiderProfile,
@@ -18,7 +20,7 @@ const rawModels = {
   RideRequest, RequestCancellationCommand, MatchOffer, Trip, TripEvent, LocationEvent, Cancellation,
   SafetyIncident, SupportCase, Conversation, Message, Review,
   PaymentProvider, Payment, Refund, PaymentObservation, LedgerEntry, Payout,
-  Notification, MarketplaceRegistration,
+  Notification, MarketplaceRegistration, OAuthApp, OAuthToken,
 }
 
 // Sidebar visibility follows the role: a list whose query access denies the session is hidden from navigation

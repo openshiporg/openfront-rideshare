@@ -1,6 +1,7 @@
 import { keystoneContext } from '../../features/keystone/context'
 import { graphqlQueryShapeGuardPlugin } from '../../features/keystone/domain/graphqlQueryShape'
 import { graphqlErrorMaskingPlugin } from '../../features/keystone/domain/graphqlErrorMasking'
+import { useMcpScopeGuard } from '../../features/keystone/mcp-oauth/guard'
 import { createYoga } from "graphql-yoga";
 // @ts-ignore
 import processRequest from "graphql-upload/processRequest.js";
@@ -46,6 +47,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return keystoneContext.withRequest(req, res);
     },
     multipart: false,
-    plugins: [graphqlQueryShapeGuardPlugin, graphqlErrorMaskingPlugin()],
+    plugins: [graphqlQueryShapeGuardPlugin, graphqlErrorMaskingPlugin(), useMcpScopeGuard()],
   })(input, res);
 }

@@ -22,8 +22,6 @@ export const getPublicFleet = cache(async (): Promise<PublicFleet | null> => {
 
 /** The address this site is being served from, for robots.txt and the sitemap. */
 export async function siteOrigin(): Promise<string> {
-  const list = await headers()
-  const first = (name: string) => (list.get(name) || '').split(',')[0].trim()
-  const host = first('x-forwarded-host') || first('host')
-  return host ? `${first('x-forwarded-proto') || 'https'}://${host}` : ''
+  const { originFromHeaders } = await import('@/features/keystone/mcp-oauth/core')
+  return originFromHeaders(await headers()) || ''
 }

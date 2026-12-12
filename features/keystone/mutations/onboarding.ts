@@ -2,12 +2,12 @@ import { DEFAULT_STORE_LOGO_ICON, DEFAULT_STORE_LOGO_COLOR } from '../../platfor
 import { permissions, canAccessFleet } from '../access'
 import { demoSeedInspectionSelections, inspectExistingDemoFleet } from '../domain/demoSeedCompleteness'
 import { currentRiderId } from '../domain/requestAuthority'
+import { originFromHeaders } from '../mcp-oauth/core'
 
-// Same resolution as features/dashboard/lib/getBaseUrl, read from the Keystone request.
+// Same resolution as features/dashboard/lib/getBaseUrl: APP_URL, else the Host header. X-Forwarded-* is never read.
 export function requestBaseUrl(req?: { headers?: Record<string, string | string[] | undefined> }) {
   const header = (name: string) => String(req?.headers?.[name] || '').split(',')[0].trim()
-  const host = header('x-forwarded-host') || header('host')
-  return host ? `${header('x-forwarded-proto') || 'https'}://${host}` : ''
+  return originFromHeaders({ get: (name: string) => header(name.toLowerCase()) || null }) || ''
 }
 
 export async function dismissRideshareOnboarding(_root: unknown, _args: unknown, context: any) {
