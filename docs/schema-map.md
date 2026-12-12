@@ -26,7 +26,7 @@ Source: `features/keystone/models/**` (38 lists), `features/keystone/mutations/*
 |---|---|---|---|---|---|
 | User | Staff, drivers and riders | name, email, password, phone, onboardingStatus | role, fleetMemberships, driverProfile, riderProfile, requestedRides, trips, reviews | First-run setup; rider signup when a fleet opens rider accounts; staff by people managers | onboarding: not_started → in_progress → completed/dismissed |
 | Role | Global permission sets | name, can* booleans | assignedTo (users) | First user gets Admin (User hook); admins | — |
-| Fleet | The operating business (tenant) | name, slug, status, city, currency, timezone, logoIcon/Color, operationsMode, riderAccounts | memberships, drivers, vehicles, serviceAreas, services, fareRules, rides, trips, policies, providers, marketplaceRegistration | `setupFleet`, onboarding seed | status setup → active ↔ paused; operationsMode off ↔ manual; riderAccounts closed ↔ open |
+| Fleet | The operating business (tenant) | name, slug, status, city, currency, timezone, logoIcon/Color, operationsMode, riderAccounts | memberships, drivers, vehicles, serviceAreas, services, fareRules, rides, trips, policies, providers, marketplaceRegistration | `setupFleet`, onboarding seed | status setup → active ↔ paused; operationsMode off ↔ manual ↔ auto (onboarding seeds auto); riderAccounts closed ↔ open |
 | FleetMembership | Staff seat in a fleet | role (owner/dispatcher/support/finance/viewer), status, invitedAt, acceptedAt | fleet, user | `setupFleet` (owner), onboarding, `addFleetMember` | invited → active ↔ suspended |
 | DriverProfile | A driver of the fleet | publicName, bio, status, dispatchStatus, acceptsScheduled | user, fleet, documents, vehicles, availabilityRules/Exceptions, policyEvaluations, matchOffers, trips | `addFleetDriver`, seed | status applicant/pending_review → active ↔ paused → ineligible/offboarded (`reviewDriver`); dispatchStatus offline ↔ available → offered → assigned → on_trip (`setDriverOnline`, dispatch, trip transitions) |
 | RiderProfile | Rider preferences and safety data | displayName, savedPlaces, emergencyContactEncryptedRef | user, homeFleet | System (rider flows) | — |
@@ -67,7 +67,7 @@ Source: `features/keystone/models/**` (38 lists), `features/keystone/mutations/*
 
 | # | Workflow | Steps | Lists touched |
 |---|---|---|---|
-| W1 | Fleet setup and go-live | create fleet → staff → area → service → fare → status Active + manual dispatch → rider accounts | Fleet, FleetMembership, ServiceArea, RideService, FareRule |
+| W1 | Fleet setup and go-live | create fleet → staff → area → service → fare → status Active + dispatch on (auto or manual) → rider accounts | Fleet, FleetMembership, ServiceArea, RideService, FareRule |
 | W2 | Driver onboarding | add driver → documents → accept documents → approve driver (eligibility) → vehicle + documents → approve vehicle → hours/time off → go online | DriverProfile, ComplianceDocument, Policy, PolicyEvaluation, Vehicle, AvailabilityRule, AvailabilityException |
 | W3 | Rider booking | browse services → quote → request → receipt → status → history → cancel request | RideService, ServiceArea, FareRule, RideQuote, RideRequest, RequestCancellationCommand |
 | W4 | Dispatch and trip | open requests → candidates → offer → driver accept/decline → en route → arrived → on trip → completed / no-show / cancel & reassign | RideRequest, MatchOffer, Trip, TripEvent, LocationEvent, Cancellation |
