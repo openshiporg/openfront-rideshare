@@ -1,4 +1,4 @@
-![openfront-rideshare](.github/logo.svg)
+![openfront-rideshare](https://github.com/user-attachments/assets/4b328041-cc5c-4a60-bc41-3343bd257d02)
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fopenshiporg%2Fopenfront-rideshare&env=DATABASE_URL%2CSESSION_SECRET)
 
