@@ -17,18 +17,18 @@ export function WhenPanel({ when, leadMinutes, onDone, onCancel }: { when: strin
   const [day, setDay] = useState(() => Math.max(0, days.findIndex(d => d.toDateString() === initial.toDateString())))
   const [slot, setSlot] = useState(() => when ? new Date(when).getTime() : earliest.getTime())
   const slots = useMemo(() => {
-    const start = new Date(days[day]); const end = new Date(start); end.setDate(end.getDate() + 1)
+    const start = days[day]
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1)
     const out: Date[] = []
-    for (let at = new Date(Math.max(start.getTime(), earliest.getTime())); at < end; at = new Date(at.getTime() + 15 * 60_000)) {
-      const rounded = new Date(at); rounded.setMinutes(Math.ceil(rounded.getMinutes() / 15) * 15, 0, 0)
-      if (!out.length || rounded.getTime() !== out.at(-1)!.getTime()) out.push(rounded)
-    }
+    const step = 15 * 60_000
+    const first = Math.ceil(Math.max(start.getTime(), earliest.getTime()) / step) * step
+    for (let at = first; at < end.getTime(); at += step) out.push(new Date(at))
     return out
   }, [days, day, earliest])
   const chosen = slots.find(s => s.getTime() === slot) || slots[0]
   return <div className="flex min-h-0 flex-col px-4 pt-2">
     <h2 className="display text-[22px] font-bold leading-7 tracking-[-0.02em]">Schedule a pickup</h2>
-    <p className="mt-1 text-[14px] text-ink-2">Your driver is booked for this time. You can still leave now instead.</p>
+    <p className="mt-1 text-[14px] text-ink-2">Times shown in {Intl.DateTimeFormat().resolvedOptions().timeZone}. Choosing a time does not book a driver.</p>
     <div role="radiogroup" aria-label="Day" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
       {days.map((d, index) => {
         const on = day === index
@@ -39,6 +39,7 @@ export function WhenPanel({ when, leadMinutes, onDone, onCancel }: { when: strin
         </button>
       })}
     </div>
+    {!chosen && <p role="status" className="mt-3 text-sm">No remaining times. Choose another day.</p>}
     <ul role="radiogroup" aria-label="Time" className="mt-3 grid max-h-[34dvh] grid-cols-3 gap-2 overflow-y-auto pb-1 [scrollbar-width:thin] min-[360px]:grid-cols-4">
       {slots.map(s => {
         const on = chosen?.getTime() === s.getTime()

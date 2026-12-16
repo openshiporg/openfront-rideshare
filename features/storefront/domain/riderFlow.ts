@@ -128,10 +128,9 @@ export function defaultServiceId(services: Array<{ id: string; wheelchairAccessi
 
 /** The earliest time a scheduled ride may start for this service (lead time, rounded up to 5 minutes). */
 export function earliestScheduled(now: Date, leadMinutes: number) {
-  const at = new Date(now.getTime() + Math.max(leadMinutes, 15) * 60_000)
-  at.setSeconds(0, 0)
-  at.setMinutes(Math.ceil(at.getMinutes() / 5) * 5)
-  return at
+  // Round the instant, not the local clock. Local setters can move a repeated hour backwards.
+  const lowerBound = now.getTime() + Math.max(leadMinutes, 15) * 60_000
+  return new Date(Math.ceil(lowerBound / 300_000) * 300_000)
 }
 
 /** Rider-facing words for where the ride is. Never operator labels. */

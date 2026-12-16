@@ -1,6 +1,14 @@
 export { formatMoney } from '@/features/lib/currency'
 
-export const clock = (date: Date) => date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+export const clock = (date: Date) => {
+  // Include the offset only when the same wall time occurs twice.
+  const offset = date.getTimezoneOffset()
+  const repeated = [-1, 1].some(direction => {
+    const other = new Date(date.getTime() + direction * 86_400_000).getTimezoneOffset()
+    return other !== offset && new Date(date.getTime() + (other - offset) * 60_000).getTimezoneOffset() === other
+  })
+  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZoneName: repeated ? 'shortOffset' : undefined })
+}
 export const minutes = (seconds: number) => `${Math.max(1, Math.round(seconds / 60))} min`
 export function dayAndTime(value: string | Date) {
   const date = typeof value === 'string' ? new Date(value) : value
