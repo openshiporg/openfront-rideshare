@@ -17,3 +17,92 @@ check(new Set(all.map(Number)).size===100&&all.length===100,'25 hour day unique 
 check(new Set(all.map(clock)).size===100,'distinguishable local times')
 check(day('2026-03-08T00:00').length===92,'23 hour day')
 check(day('2026-06-01T00:00','2026-06-01T23:55').length===0,'no next-day slot on previous day')
+
+// Exercise the actual TSX handlers, not a copy of the time comparison. Supply
+// in-memory hooks and an element tree so no browser or added dependency is needed.
+const ts = require('typescript')
+const compile = (source, imports, DateImpl) => {
+  const { outputText } = ts.transpileModule(source, { fileName: 'panel.tsx', compilerOptions: {
+    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX,
+  } })
+  const exports = {}
+  Function('exports', 'require', 'Date', outputText)(exports, name => {
+    if (!(name in imports)) throw Error(`Unexpected import: ${name}`)
+    return imports[name]
+  }, DateImpl)
+  return exports
+}
+function picker(start, leadMinutes, when = null) {
+  let current = Date.parse(start), cursor = 0
+  class Clock extends Date {
+    constructor(...args) { super(...(args.length ? args : [current])) }
+    static now() { return current }
+  }
+  const state = [], accepted = []
+  const hooks = {
+    useMemo: fn => fn(),
+    useState(init) {
+      const i = cursor++
+      if (!(i in state)) state[i] = typeof init === 'function' ? init() : init
+      return [state[i], value => { state[i] = value }]
+    },
+  }
+  const element = (type, props) => ({type, props})
+  const { WhenPanel } = compile(panel, {
+    react: hooks, 'react/jsx-runtime': {jsx: element, jsxs: element},
+    '../domain/riderFlow': { earliestScheduled },
+    '../lib/format': compile(fmt, {'@/features/lib/currency': {}}, Clock),
+    './ui': {Button: 'button', cx: () => ''},
+  }, Clock)
+  function render() {
+    cursor = 0
+    const tree = WhenPanel({when, leadMinutes, onDone: value => accepted.push(value), onCancel() {}})
+    const nodes = []
+    function visit(n) {
+      if (Array.isArray(n)) return n.forEach(visit)
+      if (!n?.props) return
+      nodes.push(n.props)
+      visit(n.props.children)
+    }
+    visit(tree)
+    const group = label => nodes.find(n => n['aria-label'] === label).children.map(child =>
+      child.type === 'li' ? child.props.children.props : child.props)
+    return {confirm: nodes.find(n => n.size === 'lg'), times: group('Time'), days: group('Day'),
+      status: nodes.find(n => n.role === 'status')?.children}
+  }
+  return {render, accepted, advance: ms => { current += ms }}
+}
+const noon = '2026-06-01T12:00:00'
+const stale = picker(noon, 15)
+const original = stale.render()
+stale.advance(60000)
+original.confirm.onClick()
+const refreshed = stale.render()
+check(!stale.accepted.length && refreshed.confirm.disabled && !!refreshed.status &&
+  refreshed.times[0].children === clock(new Date('2026-06-01T12:30')) && !refreshed.times.some(t => t['aria-checked']), 'stale callback refreshes without accepting or substituting')
+refreshed.days[1].onClick()
+check(stale.render().confirm.disabled, 'changing day does not bypass reselection')
+stale.render().days[0].onClick()
+stale.render().times[0].onClick()
+stale.render().confirm.onClick()
+check(stale.accepted.length === 1 && stale.accepted[0] === new Date('2026-06-01T12:30').toISOString(), 'explicit fresh choice accepted exactly once')
+const boundary = picker(noon, 30)
+boundary.render().confirm.onClick()
+check(boundary.accepted[0] === new Date('2026-06-01T12:30').toISOString(), 'configured lead equality allowed')
+const short = picker(noon, 5)
+const shortChoice = short.render()
+short.advance(60000)
+shortChoice.confirm.onClick()
+check(short.accepted[0] === new Date('2026-06-01T12:15').toISOString(), 'suggestion floor does not raise server lead')
+const expired = picker(noon, 0)
+const expires = expired.render()
+expired.advance(16 * 60000)
+expires.confirm.onClick()
+check(!expired.accepted.length && expired.render().confirm.disabled, 'past choice rejected at zero lead')
+const rollover = picker('2026-06-01T23:30', 15)
+const lateChoice = rollover.render()
+rollover.advance(31 * 60000)
+lateChoice.confirm.onClick()
+check(!rollover.accepted.length && rollover.render().days[0].children[1].props.children === 2 && rollover.render().confirm.disabled, 'midnight refresh shifts days and requires selection')
+const reopened = picker(noon, 15, new Date('2026-06-01T11:45').toISOString())
+check(reopened.render().confirm.disabled && !!reopened.render().status, 'stale saved pickup not silently replaced')
