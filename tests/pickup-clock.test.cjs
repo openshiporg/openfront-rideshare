@@ -1,5 +1,14 @@
 process.env.TZ = 'America/New_York'
-const fs=require('node:fs'),strip=require('node:module').stripTypeScriptTypes
+const fs = require('node:fs')
+const ts = require('typescript')
+function strip(source) {
+  const { outputText, diagnostics } = ts.transpileModule(source, {
+    fileName: 'pickup-clock.ts', reportDiagnostics: true,
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
+  })
+  if (diagnostics.length) throw new Error(ts.flattenDiagnosticMessageText(diagnostics[0].messageText, '\n'))
+  return outputText
+}
 const read=f=>fs.readFileSync(process.cwd()+'/features/storefront/'+f,'utf8')
 const flow=read('domain/riderFlow.ts'),panel=read('components/WhenPanel.tsx'),fmt=read('lib/format.ts')
 const code=flow.slice(flow.indexOf('export function earliestScheduled'),flow.indexOf('\n}',flow.indexOf('export function earliestScheduled'))+2)+'\n'+fmt.slice(fmt.indexOf('export const clock'),fmt.indexOf('export const minutes'))+'\nfunction slots(startDate: Date,earliest: Date){const days=[startDate],day=0;'+panel.split('const slots = useMemo(() => {')[1].split('}, [days')[0]+'}'
@@ -20,7 +29,6 @@ check(day('2026-06-01T00:00','2026-06-01T23:55').length===0,'no next-day slot on
 
 // Exercise the actual TSX handlers, not a copy of the time comparison. Supply
 // in-memory hooks and an element tree so no browser or added dependency is needed.
-const ts = require('typescript')
 const compile = (source, imports, DateImpl) => {
   const { outputText } = ts.transpileModule(source, { fileName: 'panel.tsx', compilerOptions: {
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX,
