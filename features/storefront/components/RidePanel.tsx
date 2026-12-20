@@ -32,7 +32,7 @@ export function RidePanel({ requestId, receipt, identity, fleetName, onInfo, onD
   receipt: RiderReceipt | null
   identity: Identity
   fleetName: string
-  onInfo: (info: RideInfo) => void
+  onInfo: (info: RideInfo | null) => void
   onDone: () => void
   fallbackFare?: string | null
   fallbackService?: string | null
@@ -50,20 +50,31 @@ export function RidePanel({ requestId, receipt, identity, fleetName, onInfo, onD
   const tripId = view?.trip?.id ?? null
   const tripCode = view?.trip?.confirmationCode ?? null
 
+  const readingStatus = useRef(false)
   useEffect(() => {
+    readingStatus.current = true
     let active = true
     const controller = new AbortController()
     gql<{ riderRequestStatus: RideView | null }>(`query RideStatus($id: ID!, $proof: String) { riderRequestStatus(requestId: $id, requestProof: $proof) { requestId requestNumber status requestedFor pickupLabel dropoffLabel handoffState fleetBrand trip { id confirmationCode status bookingSnapshot finalFareSnapshot driverLocation { lng lat at } cancellationFee { amountMinor currencyCode charged pending } } } }`, { id: requestId, proof }, { signal: controller.signal, timeoutMs: 9000 })
-      .then(data => { if (!active) return; setView(data.riderRequestStatus); setFailed(!data.riderRequestStatus) })
-      .catch(() => { if (active && !controller.signal.aborted) setFailed(current => current || !view) })
-    return () => { active = false; controller.abort() }
-  }, [requestId, proof, tick]) // eslint-disable-line react-hooks/exhaustive-deps
+      .then(data => {
+        if (!active) return
+        const result = data?.riderRequestStatus
+        if (!result || result.requestId !== requestId) { setView(null); setFailed(true); return }
+        setView(result)
+        setFailed(false)
+      })
+      .catch(() => { if (active && !controller.signal.aborted) setFailed(true) })
+      .finally(() => { if (active) readingStatus.current = false })
+    return () => { active = false; readingStatus.current = false; controller.abort() }
+  }, [requestId, proof, tick])
 
   // Live rides refresh every 5 s (and on focus); finished ones stop.
   useEffect(() => {
     if (view && !live) return
-    const timer = window.setInterval(() => setTick(t => t + 1), 5000)
-    const focus = () => setTick(t => t + 1)
+    // A valid response may take longer than the polling interval. Only explicit
+    // refreshes (for example after cancellation) should supersede a pending read.
+    const focus = () => { if (!readingStatus.current) setTick(t => t + 1) }
+    const timer = window.setInterval(focus, 5000)
     window.addEventListener('focus', focus)
     return () => { window.clearInterval(timer); window.removeEventListener('focus', focus) }
   }, [live, view])
@@ -107,16 +118,16 @@ export function RidePanel({ requestId, receipt, identity, fleetName, onInfo, onD
   const evidence = view?.trip?.bookingSnapshot?.quote?.routeEvidence
   const where = view?.trip?.driverLocation
   const driverPoint: LngLat | null = where && LIVE.includes(stage) ? [where.lng, where.lat] : null
-  const infoKey = [stage, driverPoint?.join(), evidence?.pickup?.join(), evidence?.dropoff?.join(), view?.pickupLabel, view?.dropoffLabel, tripCode].join('|')
+  const infoKey = [view?.requestId, stage, driverPoint?.join(), evidence?.pickup?.join(), evidence?.dropoff?.join(), view?.pickupLabel, view?.dropoffLabel, tripCode].join('|')
   const report = useRef(onInfo)
   useEffect(() => { report.current = onInfo })
-  useEffect(() => { if (view) report.current({ stage, driver: driverPoint, pickup: evidence?.pickup ?? null, dropoff: evidence?.dropoff ?? null, pickupLabel: view.pickupLabel, dropoffLabel: view.dropoffLabel, tripCode }) }, [infoKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { report.current(view ? { stage, driver: driverPoint, pickup: evidence?.pickup ?? null, dropoff: evidence?.dropoff ?? null, pickupLabel: view.pickupLabel, dropoffLabel: view.dropoffLabel, tripCode } : null) }, [infoKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!view) return <div className="px-4 pb-4 pt-3">
     {failed ? <div className="space-y-4">
-      <h2 className="display text-[22px] font-bold leading-7 tracking-[-0.02em]">Ride not available</h2>
-      <p className="text-[15px] text-ink-2">Sign in with the account you booked with, or open it in the browser you booked in.</p>
-      <div className="grid grid-cols-2 gap-2"><Button tone="secondary" onClick={onDone}>Book a ride</Button><ButtonLinkPrimary href="/account/signin">Sign in</ButtonLinkPrimary></div>
+      <h2 className="display text-[22px] font-bold leading-7 tracking-[-0.02em]">Ride status unavailable</h2>
+      <p className="text-[15px] text-ink-2">Check your connection and use the original account or browser. Confirm the ride with dispatch before booking again.</p>
+      <div className="grid grid-cols-2 gap-2"><Button tone="secondary" onClick={() => setTick(t => t + 1)}>Retry status</Button><ButtonLinkPrimary href="/account/signin">Sign in</ButtonLinkPrimary></div>
     </div> : <div className="flex items-center gap-3 py-6 text-[16px]"><Spinner />Loading your ride…</div>}
   </div>
 
@@ -152,6 +163,9 @@ export function RidePanel({ requestId, receipt, identity, fleetName, onInfo, onD
         {sub[stage] && <p className="mt-1 text-[15px] text-ink-2">{sub[stage]}</p>}
       </div>
     </div>
+    {failed && <p role="alert" className="mt-2 text-sm text-alert">
+      Showing the last known ride status. <button type="button" className="min-h-11 underline" onClick={() => setTick(t => t + 1)}>Retry status</button>
+    </p>}
     {(stage === 'finding' || stage === 'reassigning') && <div className="progress mt-4" role="progressbar" aria-label="Finding a driver"><span /></div>}
     {step >= 0 && <ol className="mt-4 grid grid-cols-4 gap-1.5" aria-label="Ride progress">
       {STEPS.map((label, index) => <li key={label} aria-current={index === step ? 'step' : undefined} className="min-w-0">
