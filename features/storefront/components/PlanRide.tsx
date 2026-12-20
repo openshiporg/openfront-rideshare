@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { LngLat, Place } from '../lib/api'
 import { milesBetween, useRecentPlaces, searchPlaces } from '../lib/places'
 import type { Field } from '../domain/riderFlow'
@@ -28,31 +28,33 @@ export function PlanRide({ field, pickup, pickupIsGps, dropoff, near, when, onNo
   locating: boolean
 }) {
   const [text, setText] = useState<Record<Field, string>>({ pickup: '', dropoff: '' })
-  const [results, setResults] = useState<Place[]>([])
-  const [loading, setLoading] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [answer, setAnswer] = useState<{ search: object; places: Place[]; failed: boolean } | null>(null)
   const pickupInput = useRef<HTMLInputElement>(null)
   const dropoffInput = useRef<HTMLInputElement>(null)
   const inputs = { pickup: pickupInput, dropoff: dropoffInput }
   const query = text[field]
+  // Only show suggestions for this edit, including during the debounce and
+  // when returning to a previous query. Keep coordinates out of the token.
+  const search = useMemo(() => ({}), [field, query, near?.[0], near?.[1]]) // eslint-disable-line react-hooks/exhaustive-deps
+  const typing = query.trim().length >= 2
+  const current = answer?.search === search ? answer : null
+  const loading = typing && !current
+  const results = current?.places ?? []
+  const failed = current?.failed
 
   useEffect(() => { inputs[field].current?.focus({ preventScroll: true }) }, [field]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    setFailed(false)
-    if (query.trim().length < 2) { setResults([]); setLoading(false); return }
+    if (!typing) return
     const controller = new AbortController()
-    setLoading(true)
     const timer = window.setTimeout(() => {
       searchPlaces(query, near, controller.signal)
-        .then(found => { if (!controller.signal.aborted) setResults(found) })
-        .catch(() => { if (!controller.signal.aborted) { setResults([]); setFailed(true) } })
-        .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+        .then(places => { if (!controller.signal.aborted) setAnswer({ search, places, failed: false }) })
+        .catch(() => { if (!controller.signal.aborted) setAnswer({ search, places: [], failed: true }) })
     }, 180)
     return () => { controller.abort(); window.clearTimeout(timer) }
-  }, [query, near?.[0], near?.[1]]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [search, typing]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const recents = useRecentPlaces().filter(place => place.label !== pickup?.label && place.label !== dropoff?.label)
-  const typing = query.trim().length >= 2
   const rows = typing ? results : recents
   const pick = (place: Place) => { setText(current => ({ ...current, [field]: '' })); onPick(field, place) }
   const fieldValue = (which: Field) => {
