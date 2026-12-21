@@ -25,7 +25,7 @@ export default function OnboardingDialog({ isOpen, onClose }: { isOpen: boolean;
         <DialogHeader>
           <DialogTitle>Set up your fleet</DialogTitle>
           <DialogDescription>
-            Set up your first services, fares and driver. Real operation still needs verified provider and driver documents.
+            Set up services and fares. Add drivers and vehicles with their consent, review documents and agree on working hours before activating the fleet in settings.
           </DialogDescription>
         </DialogHeader>
         {result ? (

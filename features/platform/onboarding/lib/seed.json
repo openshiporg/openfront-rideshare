@@ -2,18 +2,14 @@
   "full": {
     "fleet": "Harbor Independent Mobility",
     "services": ["Independent Standard", "Accessible Ride"],
-    "driver": "Maya R.",
-    "vehicle": "Blue 2022 Hybrid",
     "serviceArea": "Harbor City central neighborhoods",
     "farePolicy": "Transparent fixed fare with dynamic pricing disabled",
-    "providers": ["Manual route estimate", "Manual payments", "Console notifications"],
-    "disclosure": "Demonstration evidence only; no legal, insurance, licensing, identity, inspection, or background-check approval is claimed."
+    "providers": ["Open map routing", "Manual payments", "Unconfigured identity evidence", "Unconfigured background-check evidence"],
+    "disclosure": "Fleet setup does not enroll drivers, approve documents or establish eligibility."
   },
   "minimal": {
     "fleet": "Harbor Independent Mobility",
     "services": ["Independent Standard"],
-    "driver": "Maya R.",
-    "vehicle": "Blue 2022 Hybrid",
     "serviceArea": "Harbor City central neighborhoods"
   }
 }
