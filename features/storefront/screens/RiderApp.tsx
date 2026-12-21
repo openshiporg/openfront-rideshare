@@ -108,7 +108,9 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
     })
     return () => { active = false }
   }, [fleet?.publicCity])
-  const findMe = useCallback(async (andPick = false) => {
+  const pickupIntent = useRef(0)
+  const findMe = useCallback(async (andPick = false, onSelected?: () => void) => {
+    const intent = andPick ? ++pickupIntent.current : null
     setLocating(true)
     const point = await locate()
     setLocating(false)
@@ -116,8 +118,12 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
     setUser(point)
     const place = await placeAt(point)
     const resolved: Place = place ? { ...place, point } : { label: `Current location (${point[1].toFixed(4)}, ${point[0].toFixed(4)})`, name: 'Current location', detail: '', point }
-    if (andPick) dispatch({ type: 'pick', field: 'pickup', place: resolved })
-    else dispatch({ type: 'located', source: 'gps', place: resolved })
+    if (andPick && intent !== pickupIntent.current) return false
+    if (andPick) {
+      // The planner stays mounted when the destination is still empty.
+      onSelected?.()
+      dispatch({ type: 'pick', field: 'pickup', place: resolved })
+    } else dispatch({ type: 'located', source: 'gps', place: resolved })
     return true
   }, [])
   useEffect(() => { void findMe() }, [findMe])
@@ -269,8 +275,16 @@ export default function RiderApp({ initialRide, initialServiceId }: { initialRid
     <RiderHeader identity={identityKnown ? identity : undefined} fleet={services === null ? undefined : fleet} className="absolute inset-x-0 top-0" />
 
     {phase === 'search' && <PlanRide field={flow.phase.name === 'search' ? flow.phase.field : 'dropoff'} pickup={flow.pickup} pickupIsGps={flow.pickupSource === 'gps'} dropoff={flow.dropoff} near={near} when={flow.when}
-      onNow={() => dispatch({ type: 'setWhen', when: null })} onWhen={() => setWhenOpen(true)} onPick={(field, place) => dispatch({ type: 'pick', field, place })} onField={field => dispatch({ type: 'openSearch', field })}
-      onSetOnMap={field => dispatch({ type: 'setOnMap', field })} onBack={() => dispatch({ type: 'back' })} onUseLocation={() => { void findMe(true) }} locating={locating} />}
+      onNow={() => dispatch({ type: 'setWhen', when: null })} onWhen={() => setWhenOpen(true)}
+      onEdit={field => {
+        if (field === 'pickup') pickupIntent.current++
+        dispatch({ type: 'editPlace', field })
+      }}
+      onPick={(field, place) => {
+        if (field === 'pickup') pickupIntent.current++
+        dispatch({ type: 'pick', field, place })
+      }} onField={field => dispatch({ type: 'openSearch', field })}
+      onSetOnMap={field => dispatch({ type: 'setOnMap', field })} onBack={() => dispatch({ type: 'back' })} onUseLocation={onSelected => { void findMe(true, onSelected) }} locating={locating} />}
 
     {whenOpen && phase !== 'ride' && <div className="fixed inset-0 z-50 flex items-end bg-black/50 fade-in lg:items-center lg:justify-center" onPointerDown={event => { if (event.target === event.currentTarget) setWhenOpen(false) }}>
       <div role="dialog" aria-modal="true" aria-label="Schedule a pickup" className="sheet-in w-full rounded-t-[28px] bg-paper pb-[max(env(safe-area-inset-bottom),12px)] pt-4 lg:max-w-[460px] lg:rounded-[28px] lg:pb-4">

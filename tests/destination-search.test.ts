@@ -58,7 +58,7 @@ function mount() {
       if (Array.isArray(node)) return node.forEach(walk)
       if (node?.props) { nodes.push(node); walk(node.props.children) }
     }
-    walk(out.PlanRide({ field: 'dropoff', near }))
+    walk(out.PlanRide({ field: 'dropoff', near, onEdit: () => {} }))
     const input = nodes.find(n => n.props.placeholder === 'Where to?')
     const view = {
       type: (value: string) => input.props.onChange({ target: { value } }),

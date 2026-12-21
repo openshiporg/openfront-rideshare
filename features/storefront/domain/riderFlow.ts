@@ -14,7 +14,7 @@ import type { Place } from '../lib/api'
 import type { RiderReceipt } from './riderReceiptStorage'
 
 export type Field = 'pickup' | 'dropoff'
-export type PickupSource = 'none' | 'city' | 'gps' | 'chosen'
+export type PickupSource = 'none' | 'city' | 'gps' | 'chosen' | 'editing'
 export type Phase =
   | { name: 'home' }
   | { name: 'search'; field: Field }
@@ -38,6 +38,7 @@ export type FlowState = {
 export type FlowEvent =
   | { type: 'located'; place: Place; source: 'gps' | 'city' }
   | { type: 'openSearch'; field: Field }
+  | { type: 'editPlace'; field: Field }
   | { type: 'pick'; field: Field; place: Place }
   | { type: 'setOnMap'; field: Field }
   | { type: 'back' }
@@ -65,7 +66,14 @@ function afterPick(state: FlowState): FlowState {
 export function riderFlow(state: FlowState, event: FlowEvent): FlowState {
   const busy = state.phase.name === 'requesting' || state.phase.name === 'unconfirmed'
   switch (event.type) {
+    case 'editPlace':
+      if (state.phase.name !== 'search') return state
+      // Typed text is not a selection. Require a fresh pick, even after clearing.
+      return event.field === 'pickup'
+        ? { ...state, pickup: null, pickupSource: 'editing' }
+        : { ...state, dropoff: null }
     case 'located':
+      if (state.pickupSource === 'editing') return state
       // A chosen pickup is never replaced by a later GPS fix; GPS replaces the city fallback.
       if (state.pickupSource === 'chosen' || (state.pickupSource === 'gps' && event.source === 'city')) return state
       return { ...state, pickup: event.place, pickupSource: event.source }
