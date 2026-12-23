@@ -11,6 +11,7 @@ import { operationsEnabled } from '@/features/keystone/domain/operationalReadine
 import { DispatchOfferControl } from '../components/DispatchOfferControl'
 import { NewRideSheet } from '../components/NewRideSheet'
 import { dispatchBoardQuery } from '../domain/dispatchBoardQuery'
+import { phoneBookingServices } from '../domain/phoneBookingServices'
 import {
   DISPATCH_MAX_PAGE,
   DISPATCH_PAGE_SIZE,
@@ -20,7 +21,7 @@ import {
   reconcileDispatchPage,
 } from '../domain/pagination'
 
-type DispatchSearchParams = { q?: string | string[]; status?: string | string[]; page?: string | string[] }
+type DispatchSearchParams = { servicePage?: string | string[]; q?: string | string[]; status?: string | string[]; page?: string | string[] }
 
 export async function DispatchBoardPage({ searchParams }: { searchParams?: Promise<DispatchSearchParams> } = {}) {
   const rawParams = searchParams ? await searchParams : {}
@@ -70,13 +71,14 @@ export async function DispatchBoardPage({ searchParams }: { searchParams?: Promi
   const available = drivers.filter(driver => driver.dispatchStatus === 'available')
   const createdTimes: string[] = (items as Array<{ createdAt?: string | null }>).map(item => item.createdAt ?? '').filter(Boolean)
   const oldest = createdTimes.length ? createdTimes.reduce((first, value) => (value < first ? value : first)) : null
-  // Services this dispatcher can book phone rides on (operator-scoped read of active services).
-  const servicesResponse = await keystoneClient(`query PhoneBookingServices { rideServices(where: { status: { equals: "active" }, fleet: { status: { equals: "active" } } }, orderBy: { name: asc }, take: 50) { id name passengerCapacity wheelchairAccessible fleet { name } } }`)
-  const phoneServices = servicesResponse.success && Array.isArray(servicesResponse.data?.rideServices) ? servicesResponse.data.rideServices.map((service: any) => ({ id: service.id, name: service.name, fleetName: service.fleet?.name || '', passengerCapacity: service.passengerCapacity || 4, wheelchairAccessible: service.wheelchairAccessible === true })) : []
+  const servicePage = typeof rawParams.servicePage === 'string' && /^[1-9]\d{0,8}$/.test(rawParams.servicePage)
+    ? Number(rawParams.servicePage) : 1
+  const phone = loaded ? await phoneBookingServices(servicePage, keystoneClient) : null
+  const serviceHref = (number: number) => queueSearchHref(dispatchPageHref(selection.page, selection.status), query) + '&servicePage=' + number
   return <OperationsBoard
     title="Dispatch"
     clocks={loaded}
-    actions={loaded ? <NewRideSheet services={phoneServices} /> : undefined}
+    actions={<NewRideSheet key={servicePage} services={phone?.services ?? []} />}
     meta={loaded ? <span className="tabular-nums">{total} {['cancelled', 'expired'].includes(selection.status) ? selection.status : 'waiting'}</span> : null}
     searchLabel="Request number"
     items={items}
@@ -86,6 +88,14 @@ export async function DispatchBoardPage({ searchParams }: { searchParams?: Promi
     columns={[{ key: 'all', label: 'Open' }, { key: 'requested', label: 'Requested' }, { key: 'matching', label: 'Matching' }, { key: 'cancelled', label: 'Cancelled' }, { key: 'expired', label: 'Expired' }]}
     empty="No rides waiting for a driver"
     before={<>
+      {loaded && !phone && <p role="alert">Could not load phone booking services. Refresh to try again.</p>}
+      {loaded && (servicePage > 1 || phone?.hasMore || phone?.services.length === 0) && (
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          {phone?.services.length === 0 && <span>No bookable services on this page.</span>}
+          {servicePage > 1 && <a className="underline" href={serviceHref(servicePage - 1)}>Previous services</a>}
+          {phone?.hasMore && <a className="underline" href={serviceHref(servicePage + 1)}>Next services</a>}
+        </div>
+      )}
       {supplyResponse.success ? (
         <section aria-label="Driver supply" className="grid gap-x-6 gap-y-3 border-y border-border py-3 md:grid-cols-[auto_minmax(0,1fr)] md:items-center">
           <dl className="grid grid-cols-3 gap-x-5 gap-y-2 sm:grid-cols-6">
